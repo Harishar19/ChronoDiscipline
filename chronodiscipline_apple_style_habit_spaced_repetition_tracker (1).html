@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoDiscipline — Precision Habit & Spaced-Repetition OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            appleBg: '#F5F5F7',
+            appleCard: 'rgba(255, 255, 255, 0.82)',
+            appleInk: '#1D1D1F',
+            appleSub: '#6E6E73',
+          },
+          boxShadow: {
+            'apple': '0 10px 30px -10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04)',
+            'apple-hover': '0 20px 40px -12px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.05)',
+            'glow-green': '0 0 25px rgba(16, 185, 129, 0.35)',
+            'glow-red': '0 0 25px rgba(239, 68, 68, 0.3)',
+            'glow-blue': '0 0 25px rgba(59, 130, 246, 0.3)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F5F5F7;
+      color: #1D1D1F;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Apple Mesh Gradient Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 75% 85%, rgba(139, 92, 246, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(245, 158, 11, 0.07) 0%, transparent 40%),
+        #F5F5F7;
+      pointer-events: none;
+    }
+
+    /* Frosted Glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .glass-bar {
+      background: rgba(245, 245, 247, 0.78);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    /* Tactile Spring Click Micro-interaction */
+    .spring-btn {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+      user-select: none;
+    }
+    .spring-btn:hover {
+      transform: translateY(-1.5px) scale(1.015);
+    }
+    .spring-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Sticker Badge Styling */
+    .sticker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 11.5px;
+      letter-spacing: -0.01em;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+      border: 1.5px solid rgba(255,255,255,0.95);
+      transform: rotate(-1.5deg);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sticker-badge:hover {
+      transform: rotate(1.5deg) scale(1.05);
+    }
+
+    /* View Transition Animation */
+    .view-enter {
+      animation: viewSlideFade 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes viewSlideFade {
+      0% { opacity: 0; transform: translateY(12px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Pulse Ring for Active 15-min Window */
+    @keyframes pulseBeacon {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+    }
+    .active-window-pulse {
+      animation: pulseBeacon 2s infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.28); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="ambient-bg"></div>
+  <!-- Fullscreen VFX Particle Canvas -->
+  <canvas id="vfx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-bar">
+    <!-- Main Apple-style Navigation Header -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-display font-extrabold text-xl tracking-tight text-appleInk">ChronoDiscipline</h1>
+          </div>
+        </div>
+
+        <!-- Mobile Quick Action -->
+        <button onclick="openHabitModal()" class="lg:hidden spring-btn px-3.5 py-2 rounded-xl bg-appleInk text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+          <span>+ Habit</span>
+        </button>
+      </div>
+
+      <!-- Segmented Pill Navigation -->
+      <nav class="flex items-center gap-1 p-1.5 rounded-2xl bg-black/[0.045] overflow-x-auto no-scrollbar" aria-label="Primary Navigation">
+        <button onclick="switchTab('overview')" data-tab="overview" class="nav-pill spring-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-white text-appleInk shadow-sm">
+          Dashboard
+        </button>
+        <button onclick="switchTab('learn')" data-tab="learn" class="nav-pill spring-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-appleSub hover:text-appleInk transition-all flex items-center gap-1.5">
+          <span>Learn Log</span>
+          <span id="nav-learn-count" class="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">0</span>
+        </button>
+        <button onclick="switchTab('revision')" data-tab="revision" class="nav-pill spring-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-appleSub hover:text-appleInk transition-all flex items-center gap-1.5">
+          <span>Revision Hub</span>
+          <span id="nav-rev-badge" class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">0</span>
+        </button>
+        <button onclick="switchTab('progress')" data-tab="progress" class="nav-pill spring-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-appleSub hover:text-appleInk transition-all">
+          Progress
+        </button>
+        <button onclick="switchTab('holidays')" data-tab="holidays" class="nav-pill spring-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-appleSub hover:text-appleInk transition-all flex items-center gap-1.5">
+          <span>Holidays</span>
+          <span id="nav-hol-badge" class="px-1.5 py-0.2 rounded-full bg-violet-100 text-violet-700 text-[11px] font-bold">0/4</span>
+        </button>
+      </nav>
+
+      <!-- Desktop Streak Pills & New Habit CTA -->
+      <div class="hidden lg:flex items-center gap-2.5">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 text-xs font-bold text-emerald-800" title="Discipline Streak">
+          <span>🔥</span>
+          <span id="nav-discipline-count">0</span>
+        </div>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/70 text-xs font-bold text-rose-700" title="Punishment Streak">
+          <span>⚡</span>
+          <span id="nav-punishment-count">0</span>
+        </div>
+        <button onclick="openHabitModal()" class="spring-btn px-4 py-2.5 rounded-2xl bg-appleInk hover:bg-black text-white text-sm font-semibold shadow-md flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New Habit</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Viewport -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: OVERVIEW & CALENDAR ==================== -->
+    <section id="tab-overview" class="tab-view view-enter space-y-6">
+      <!-- Top Hero KPI Bento Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Card 1: Yesterday's Score -->
+        <div class="glass-card glass-card-hover rounded-3xl p-5 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-appleSub">Yesterday</span>
+              <span class="sticker-badge bg-slate-100 text-slate-700 text-[10px] py-0.5 px-2">BASELINE</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-yesterday-pct" class="font-display font-extrabold text-3xl sm:text-4xl text-appleInk">0%</span>
+            </div>
+            <p id="kpi-yesterday-detail" class="text-xs text-appleSub mt-1.5 font-medium">0 of 0 habits completed</p>
+          </div>
+          <div class="relative w-16 h-16 flex items-center justify-center">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
+              <path class="text-slate-200" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="ring-yesterday" class="text-indigo-500 transition-all duration-700" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <span class="absolute text-xs font-bold text-indigo-600">YEST</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Today's Live Execution -->
+        <div class="glass-card glass-card-hover rounded-3xl p-5 flex items-center justify-between relative overflow-hidden">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-appleSub">Today's Tracker</span>
+              <span id="kpi-today-delta" class="sticker-badge bg-emerald-100 text-emerald-800 text-[10px] py-0.5 px-2">+0%</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-today-pct" class="font-display font-extrabold text-3xl sm:text-4xl text-appleInk">0%</span>
+            </div>
+            <p id="kpi-today-detail" class="text-xs text-appleSub mt-1.5 font-medium">0 of 0 completed</p>
+          </div>
+          <div class="relative w-16 h-16 flex items-center justify-center">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 36 36">
+              <path class="text-slate-200" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="ring-today" class="text-emerald-500 transition-all duration-700" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <span class="absolute text-xs font-bold text-emerald-600">LIVE</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Discipline / Consistency Streak -->
+        <div class="glass-card glass-card-hover rounded-3xl p-5 bg-gradient-to-br from-emerald-50/90 to-teal-50/70 border-emerald-200/70">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Discipline Streak</span>
+            <span class="text-xl">🔥</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-discipline-streak" class="font-display font-extrabold text-3xl sm:text-4xl text-emerald-700">0</span>
+            <span class="text-sm font-bold text-emerald-700/80">Completed</span>
+          </div>
+          <p class="text-xs text-emerald-800/80 mt-1.5 font-medium">Consistent daily execution</p>
+        </div>
+
+        <!-- Card 4: Punishment Streak -->
+        <div class="glass-card glass-card-hover rounded-3xl p-5 bg-gradient-to-br from-rose-50/90 to-red-50/70 border-rose-200/70">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-800">Punishment Streak</span>
+            <span class="text-xl">⚡</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-punishment-streak" class="font-display font-extrabold text-3xl sm:text-4xl text-rose-600">0</span>
+            <span class="text-sm font-bold text-rose-600/80">Penalties</span>
+          </div>
+          <p id="kpi-punishment-reason" class="text-xs text-rose-800/80 mt-1.5 font-medium truncate">No penalties recorded</p>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Workspace: Today's Habits + Color-Coded Calendar Heatmap -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left 7 Cols: Today's Habits -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="glass-card rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div class="flex items-center gap-2">
+                <h2 class="font-display font-bold text-xl text-appleInk">Today's Time-Locked Habits</h2>
+                <span id="today-holiday-pill" class="hidden sticker-badge bg-violet-100 text-violet-800">🏖️ HOLIDAY</span>
+              </div>
+              <button onclick="openHabitModal()" class="spring-btn px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+                + Add Habit
+              </button>
+            </div>
+
+            <!-- Habit Cards List -->
+            <div id="today-habits-list" class="space-y-3.5"></div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Color-Coded Calendar Heatmap & Day Inspector -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-display font-bold text-xl text-appleInk">Consistency Calendar</h2>
+              <p id="calendar-month-label" class="text-xs font-semibold text-appleSub mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeCalendarMonth(-1)" class="spring-btn p-2 rounded-xl bg-black/5 hover:bg-black/10 text-appleInk" title="Previous Month">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <button onclick="changeCalendarMonth(1)" class="spring-btn p-2 rounded-xl bg-black/5 hover:bg-black/10 text-appleInk" title="Next Month">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-appleSub">
+            <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+          </div>
+
+          <!-- Calendar Grid -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+          <!-- Selected Date Inspector Drawer -->
+          <div id="calendar-day-inspector" class="p-4 rounded-2xl bg-slate-900 text-white space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span id="inspector-date-title" class="font-display font-bold text-sm">Select a date</span>
+              <span id="inspector-pct-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">0%</span>
+            </div>
+            <div id="inspector-details" class="text-xs text-slate-300 space-y-1.5">
+              Click any day cell above to inspect completed habits or holiday status.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LEARN LOG DASHBOARD ==================== -->
+    <section id="tab-learn" class="tab-view hidden view-enter space-y-6">
+      <!-- Learn Header & Percentage Summary -->
+      <div class="glass-card rounded-3xl p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-display font-extrabold text-2xl text-appleInk">Knowledge & Learn Vault</h2>
+            <span class="sticker-badge bg-blue-100 text-blue-800">📚 ACTIVE RECALL LOG</span>
+          </div>
+          <p class="text-sm text-appleSub mt-1">Every completed session captures your key concept and numbered details.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="px-4 py-3 rounded-2xl bg-blue-50 border border-blue-100 text-right">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Learning Capture Rate</div>
+            <div id="learn-capture-pct" class="font-display font-extrabold text-2xl text-blue-900">100%</div>
+          </div>
+          <div class="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-100 text-right">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Topics Logged</div>
+            <div id="learn-total-topics" class="font-display font-extrabold text-2xl text-emerald-900">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Habit-wise Learning Percentage Breakdown -->
+      <div id="learn-habit-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Search & Filter Bar -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <input id="learn-search-input" oninput="renderLearnTab()" type="text" placeholder="Search concepts, questions, subtopics..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/90 border border-black/10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <svg class="w-4 h-4 text-appleSub absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+        <select id="learn-habit-filter" onchange="renderLearnTab()" class="px-4 py-2.5 rounded-2xl bg-white/90 border border-black/10 text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="ALL">All Habits</option>
+        </select>
+      </div>
+
+      <!-- Learn Cards Feed -->
+      <div id="learn-entries-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: REVISION HUB (1-4-7 SPACED REPETITION) ==================== -->
+    <section id="tab-revision" class="tab-view hidden view-enter space-y-6">
+      <!-- Revision Hub Hero Banner -->
+      <div class="glass-card rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-display font-extrabold text-2xl text-appleInk">Revision Hub</h2>
+            <span class="sticker-badge bg-amber-100 text-amber-900">🔁 1 • 4 • 7 CYCLE</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 shrink-0">
+          <div class="px-5 py-3.5 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Today's Revision %</div>
+            <div id="rev-completion-pct" class="font-display font-extrabold text-3xl">0%</div>
+          </div>
+          <div class="px-4 py-3.5 rounded-2xl bg-white border border-black/5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-appleSub">Today Done</div>
+            <div id="rev-fraction-label" class="font-display font-extrabold text-2xl text-appleInk">0 / 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revision Search & Sub-Section Tabs -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Sub-section Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setRevFilter('ALL')" data-revfilter="ALL" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-appleInk text-white text-xs font-bold">All Revision</button>
+          <button onclick="setRevFilter('DUE_TODAY')" data-revfilter="DUE_TODAY" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold">Due Today</button>
+          <button onclick="setRevFilter('DAY_7')" data-revfilter="DAY_7" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold">+7 Day</button>
+          <button onclick="setRevFilter('DAY_4')" data-revfilter="DAY_4" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold">+4 Day</button>
+          <button onclick="setRevFilter('DAY_1')" data-revfilter="DAY_1" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold">+1 Day</button>
+          <button onclick="setRevFilter('COMPLETED')" data-revfilter="COMPLETED" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold">Completed</button>
+          <button onclick="setRevFilter('INCOMPLETE')" data-revfilter="INCOMPLETE" class="rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold">Incomplete</button>
+        </div>
+
+        <!-- Search Revision Input -->
+        <div class="relative w-full lg:w-72">
+          <input id="rev-search-input" oninput="renderRevisionTab(toDateStr(getNow()))" type="text" placeholder="Search revision topic or habit..." class="w-full pl-9 pr-4 py-2 rounded-xl bg-white/90 border border-black/10 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <svg class="w-4 h-4 text-appleSub absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+      </div>
+
+      <!-- Revision Content Container -->
+      <div id="revision-cards-container" class="space-y-5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: PROGRESS & ANALYTICS COMPARISON ==================== -->
+    <section id="tab-progress" class="tab-view hidden view-enter space-y-6">
+      <div class="glass-card rounded-3xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="font-display font-extrabold text-2xl text-appleInk">Performance Trajectory & Comparisons</h2>
+              <span class="sticker-badge bg-emerald-100 text-emerald-800">📈 LIVE DELTAS</span>
+            </div>
+            <p class="text-sm text-appleSub mt-1">Compare your discipline momentum across Yesterday, This Week, and This Month.</p>
+          </div>
+        </div>
+
+        <!-- 3 Timeframe Comparison Cards: Yesterday, Week, Month -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Today vs Yesterday -->
+          <div class="p-5 rounded-3xl bg-gradient-to-br from-white to-slate-50 border border-black/5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-appleSub">Today vs. Yesterday</span>
+              <span id="comp-day-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700">+0%</span>
+            </div>
+            <div class="flex items-end justify-between gap-4 pt-2">
+              <div>
+                <div class="text-xs text-appleSub font-medium">Today</div>
+                <div id="comp-today-val" class="font-display font-extrabold text-3xl text-appleInk">0%</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-appleSub font-medium">Yesterday</div>
+                <div id="comp-yest-val" class="font-display font-bold text-xl text-appleSub">0%</div>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex">
+              <div id="comp-day-bar" class="bg-blue-600 h-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="comp-day-verdict" class="text-xs font-semibold text-appleSub">Analyzing daily velocity...</p>
+          </div>
+
+          <!-- This Week vs Last Week -->
+          <div class="p-5 rounded-3xl bg-gradient-to-br from-white to-indigo-50/40 border border-indigo-100 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-900/70">This Week vs. Last Week</span>
+              <span id="comp-week-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700">+0%</span>
+            </div>
+            <div class="flex items-end justify-between gap-4 pt-2">
+              <div>
+                <div class="text-xs text-appleSub font-medium">Last 7 Days</div>
+                <div id="comp-thisweek-val" class="font-display font-extrabold text-3xl text-indigo-950">0%</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-appleSub font-medium">Prior 7 Days</div>
+                <div id="comp-lastweek-val" class="font-display font-bold text-xl text-appleSub">0%</div>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+              <div id="comp-week-bar" class="bg-indigo-600 h-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="comp-week-verdict" class="text-xs font-semibold text-indigo-900/75">Weekly consistency benchmark</p>
+          </div>
+
+          <!-- This Month vs Last Month -->
+          <div class="p-5 rounded-3xl bg-gradient-to-br from-white to-emerald-50/40 border border-emerald-100 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-900/70">This Month vs. Last Month</span>
+              <span id="comp-month-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700">+0%</span>
+            </div>
+            <div class="flex items-end justify-between gap-4 pt-2">
+              <div>
+                <div class="text-xs text-appleSub font-medium">Current Month</div>
+                <div id="comp-thismonth-val" class="font-display font-extrabold text-3xl text-emerald-950">0%</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-appleSub font-medium">Previous Month</div>
+                <div id="comp-lastmonth-val" class="font-display font-bold text-xl text-appleSub">0%</div>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+              <div id="comp-month-bar" class="bg-emerald-600 h-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="comp-month-verdict" class="text-xs font-semibold text-emerald-900/75">Monthly macro trend</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Habit-by-Habit Improvement Matrix -->
+      <div class="glass-card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-xl text-appleInk">Habit-by-Habit Improvement Breakdown</h3>
+            <p class="text-xs sm:text-sm text-appleSub">Compares each habit's recent 7-day execution rate against its prior baseline to flag Improving vs. Declining habits.</p>
+          </div>
+        </div>
+        <div id="habit-comparison-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Weekly & Monthly Learned Topics (Topic Names Only) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-lg text-appleInk">Topics Learned This Week</h3>
+            <span id="week-topics-count" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">0</span>
+          </div>
+          <div id="week-learned-topics-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-lg text-appleInk">Topics Learned This Month</h3>
+            <span id="month-topics-count" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">0</span>
+          </div>
+          <div id="month-learned-topics-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: HOLIDAY & EXCEPTION MANAGER ==================== -->
+    <section id="tab-holidays" class="tab-view hidden view-enter space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 5 Cols: Declare Holiday Form -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 space-y-5">
+          <div>
+            <h2 class="font-display font-extrabold text-xl text-appleInk">Declare Planned Holiday</h2>
+          </div>
+
+          <!-- Monthly Allowance Meter -->
+          <div class="p-4 rounded-2xl bg-violet-50/90 border border-violet-200/80 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-violet-900">Monthly Holiday Quota</span>
+              <span id="holiday-quota-text" class="text-violet-700">0 / 4 Used</span>
+            </div>
+            <div class="w-full h-2.5 bg-violet-200/70 rounded-full overflow-hidden">
+              <div id="holiday-quota-bar" class="h-full bg-violet-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <form onsubmit="handleDeclareHoliday(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-appleSub mb-1.5">Event / Holiday Date</label>
+              <input id="holiday-date-input" type="date" required class="w-full px-4 py-2.5 rounded-2xl bg-white border border-black/10 text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-appleSub mb-1.5">Reason (Function / Event)</label>
+              <input id="holiday-reason-input" type="text" required placeholder="Enter event or reason..." class="w-full px-4 py-2.5 rounded-2xl bg-white border border-black/10 text-sm text-appleInk focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <button type="submit" class="spring-btn w-full py-3 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold shadow-md shadow-violet-500/20">
+              Schedule Holiday
+            </button>
+          </form>
+        </div>
+
+        <!-- Right 7 Cols: Declared Holidays Log -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-xl text-appleInk">Declared Holidays</h3>
+          </div>
+          <div id="holidays-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: HABIT COMPLETION & REFLECTION ==================== -->
+  <div id="checkin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+    <div class="glass-card bg-white/95 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 view-enter max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="checkin-modal-title" class="font-display font-extrabold text-2xl text-appleInk">Check In: Habit</h3>
+        </div>
+        <button onclick="closeCheckinModal()" class="spring-btn p-2 rounded-full bg-black/5 hover:bg-black/10 text-appleSub">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitHabitCheckin(event)" class="space-y-4">
+        <input type="hidden" id="checkin-habit-id" />
+
+        <!-- Short Concept Input -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-appleInk mb-1.5">What key concept did you learn?</label>
+          <input id="checkin-learn-input" type="text" required placeholder="Short concept name..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-black/10 text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <!-- Accomplished Session Details with Serial Numbers -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold uppercase tracking-wider text-appleInk">What did you accomplish in this session?</label>
+            <button type="button" onclick="addDetailPointRow()" class="spring-btn px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1">
+              <span>+ Add Details</span>
+            </button>
+          </div>
+          <div id="checkin-details-list" class="space-y-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeCheckinModal()" class="spring-btn px-4 py-2.5 rounded-2xl bg-black/5 text-appleSub font-semibold text-sm">Cancel</button>
+          <button type="submit" class="spring-btn px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg shadow-emerald-500/25">
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CREATE / EDIT HABIT (NAME & TIME ONLY) ==================== -->
+  <div id="habit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+    <div class="glass-card bg-white/95 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-5 view-enter">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="habit-modal-title" class="font-display font-extrabold text-xl text-appleInk">Create Habit</h3>
+        </div>
+        <button onclick="closeHabitModal()" class="spring-btn p-2 rounded-full bg-black/5 hover:bg-black/10 text-appleSub">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveHabit(event)" class="space-y-4">
+        <input type="hidden" id="edit-habit-id" />
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-appleSub mb-1.5">Habit Name</label>
+          <input id="habit-name-input" type="text" required placeholder="e.g., DSA, OS" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-black/10 text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-appleSub mb-1.5">Start Time</label>
+            <input id="habit-start-input" type="time" required value="09:00" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-black/10 text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-appleSub mb-1.5">End Time</label>
+            <input id="habit-end-input" type="time" required value="10:00" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-black/10 text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeHabitModal()" class="spring-btn px-4 py-2.5 rounded-2xl bg-black/5 text-appleSub font-semibold text-sm">Cancel</button>
+          <button type="submit" id="habit-modal-submit-btn" class="spring-btn px-5 py-2.5 rounded-2xl bg-appleInk text-white font-bold text-sm shadow-md">
+            Save Habit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application Logic & VFX Engine -->
+  <script>
+    // =========================================================================
+    // 1. STATE & STORAGE ENGINE (CLEAN SLATE — NO DUMMY DATA)
+    // =========================================================================
+    const STORAGE_KEY = 'chronodiscipline_os_v2';
+
+    let appState = {
+      habits: [],
+      checkins: [],     // { id, habitId, habitName, dateStr, completedAt, detailsList: string[], whatLearned }
+      revisions: [],    // { id, checkinId, habitId, habitName, topic, detailsList, intervalDays (1|4|7), dueDateStr, status ('pending'|'completed'|'missed'), completedAt }
+      holidays: [],     // { id, dateStr, reason, declaredAt, exceededCap }
+      penalties: [],    // { id, key, reason, dateStr, points }
+      selectedCalDate: null,
+      calMonthOffset: 0,
+      revFilter: 'ALL'
+    };
+
+    function getNow() {
+      return new Date();
+    }
+
+    function toDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysToDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return toDateStr(dt);
+    }
+
+    function timeToMins(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function formatMinsTo12H(mins) {
+      const h24 = Math.floor(mins / 60) % 24;
+      const m = mins % 60;
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed saving state:', e);
+      }
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        appState.selectedCalDate = toDateStr(getNow());
+        saveState();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        appState = {
+          habits: parsed.habits || [],
+          checkins: parsed.checkins || [],
+          revisions: parsed.revisions || [],
+          holidays: parsed.holidays || [],
+          penalties: parsed.penalties || [],
+          selectedCalDate: parsed.selectedCalDate || toDateStr(getNow()),
+          calMonthOffset: parsed.calMonthOffset || 0,
+          revFilter: parsed.revFilter || 'ALL'
+        };
+      } catch (e) {
+        appState.selectedCalDate = toDateStr(getNow());
+      }
+    }
+
+    // =========================================================================
+    // 2. STRICT 15-MINUTE WINDOW, PRIORITY ORDERING & PENALTY AUDIT ENGINE
+    // =========================================================================
+    function getHabitStatusForDate(habit, dateStr, nowObj) {
+      const todayStr = toDateStr(nowObj);
+      const isHoliday = appState.holidays.some(h => h.dateStr === dateStr);
+      const checkin = appState.checkins.find(c => c.habitId === habit.id && c.dateStr === dateStr);
+
+      if (checkin) {
+        return { state: 'COMPLETED', checkin, label: 'Complete', sortRank: 4 };
+      }
+      if (isHoliday) {
+        return { state: 'HOLIDAY', label: 'Holiday', sortRank: 4 };
+      }
+      if (dateStr < todayStr) {
+        return { state: 'NOT_COMPLETE', label: 'Not Complete', sortRank: 5 };
+      }
+      if (dateStr > todayStr) {
+        return { state: 'UPCOMING', label: 'Scheduled', sortRank: 3 };
+      }
+
+      const nowMins = nowObj.getHours() * 60 + nowObj.getMinutes();
+      const nowSecsTotal = nowMins * 60 + nowObj.getSeconds();
+      const startSecs = timeToMins(habit.startTime) * 60;
+      const endSecs = timeToMins(habit.endTime) * 60;
+      const windowEndSecs = (timeToMins(habit.endTime) + 15) * 60;
+
+      // Priority 1: Ended within the last 15 minutes and not yet completed -> stays on TOP until saved or 15 mins expire
+      if (nowSecsTotal >= endSecs && nowSecsTotal < windowEndSecs) {
+        const remSecs = windowEndSecs - nowSecsTotal;
+        const mm = Math.floor(remSecs / 60);
+        const ss = remSecs % 60;
+        return {
+          state: 'ACTIVE_WINDOW',
+          remainingFormatted: `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`,
+          sortRank: 1
+        };
+      }
+
+      // Priority 2: Currently in session (current time habit on top when no uncompleted 15-min grace habit precedes it)
+      if (nowSecsTotal >= startSecs && nowSecsTotal < endSecs) {
+        const diffMins = Math.ceil((endSecs - nowSecsTotal) / 60);
+        return {
+          state: 'IN_PROGRESS',
+          label: `In Progress (${diffMins}m left)`,
+          sortRank: 2
+        };
+      }
+
+      // Priority 3: Upcoming later today
+      if (nowSecsTotal < startSecs) {
+        const diffMins = Math.ceil((startSecs - nowSecsTotal) / 60);
+        return {
+          state: 'LOCKED_EARLY',
+          label: `Starts in ${diffMins}m`,
+          sortRank: 3
+        };
+      }
+
+      // Priority 5: Past 15-minute grace window without completion -> moves to END of list as "Not Complete"
+      return {
+        state: 'NOT_COMPLETE',
+        label: 'Not Complete',
+        sortRank: 5
+      };
+    }
+
+    function addPenaltyIfUnique(key, reason, dateStr) {
+      if (appState.penalties.some(p => p.key === key)) return false;
+      appState.penalties.push({
+        id: `pen-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        key,
+        reason,
+        dateStr,
+        points: 1
+      });
+      return true;
+    }
+
+    function auditPenaltiesAndSync() {
+      const now = getNow();
+      const todayStr = toDateStr(now);
+      let changed = false;
+
+      // 1. Check today's habits whose 15-min window has expired without completion
+      appState.habits.forEach(h => {
+        if (h.createdDateStr && h.createdDateStr > todayStr) return;
+        const status = getHabitStatusForDate(h, todayStr, now);
+        if (status.state === 'NOT_COMPLETE') {
+          const added = addPenaltyIfUnique(
+            `miss-habit-${todayStr}-${h.id}`,
+            `Not complete: ${h.name} (${todayStr})`,
+            todayStr
+          );
+          if (added) changed = true;
+        }
+      });
+
+      // 2. Check overdue revisions (dueDateStr < todayStr and still pending)
+      appState.revisions.forEach(rev => {
+        if (rev.status === 'pending' && rev.dueDateStr < todayStr) {
+          rev.status = 'missed';
+          const added = addPenaltyIfUnique(
+            `miss-rev-${rev.id}`,
+            `Incomplete Day +${rev.intervalDays} Revision: "${rev.topic}"`,
+            rev.dueDateStr
+          );
+          if (added) changed = true;
+        }
+      });
+
+      if (changed) saveState();
+    }
+
+    function computeDisciplineStreak() {
+      if (appState.checkins.length === 0) return 0;
+      const sortedCheckins = [...appState.checkins].sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+      const latestPenalty = [...appState.penalties].sort((a, b) => b.dateStr.localeCompare(a.dateStr))[0];
+
+      if (!latestPenalty) return sortedCheckins.length;
+      const validAfterPenalty = sortedCheckins.filter(c => c.dateStr >= latestPenalty.dateStr);
+      return validAfterPenalty.length > 0 ? validAfterPenalty.length : sortedCheckins.length;
+    }
+
+    function getDayCompletionStats(dateStr) {
+      const isHoliday = appState.holidays.some(h => h.dateStr === dateStr);
+      const activeHabits = appState.habits.filter(h => !h.createdDateStr || h.createdDateStr <= dateStr);
+      const total = activeHabits.length;
+      if (total === 0) return { pct: 0, completed: 0, total: 0, isHoliday };
+
+      const completed = activeHabits.filter(h =>
+        appState.checkins.some(c => c.habitId === h.id && c.dateStr === dateStr)
+      ).length;
+
+      const pct = isHoliday ? 100 : Math.round((completed / total) * 100);
+      return { pct, completed, total, isHoliday };
+    }
+
+    // =========================================================================
+    // 3. COMPLETE MODAL WITH SERIAL-NUMBERED DETAILS & 1-4-7 REVISION CREATION
+    // =========================================================================
+    function addDetailPointRow(initialValue = '') {
+      const list = document.getElementById('checkin-details-list');
+      const idx = list.children.length + 1;
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 detail-point-row';
+      row.innerHTML = `
+        <span class="detail-serial w-6 text-xs font-extrabold text-appleSub text-right shrink-0">${idx}.</span>
+        <input type="text" required value="${escapeHtml(initialValue)}" placeholder="Question or subtopic covered..." class="detail-point-input flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-black/10 text-sm text-appleInk focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        ${idx > 1 ? `<button type="button" onclick="removeDetailPointRow(this)" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-bold" title="Remove">✕</button>` : '<span class="w-7"></span>'}
+      `;
+      list.appendChild(row);
+    }
+
+    function removeDetailPointRow(btn) {
+      const row = btn.closest('.detail-point-row');
+      if (row) row.remove();
+      document.querySelectorAll('#checkin-details-list .detail-serial').forEach((el, i) => {
+        el.textContent = `${i + 1}.`;
+      });
+    }
+
+    function openCheckinModal(habitId) {
+      const now = getNow();
+      const todayStr = toDateStr(now);
+      const habit = appState.habits.find(h => h.id === habitId);
+      if (!habit) return;
+
+      const status = getHabitStatusForDate(habit, todayStr, now);
+      if (status.state !== 'ACTIVE_WINDOW') {
+        showToast('Available only within 15 minutes after the habit end time.', 'error');
+        return;
+      }
+
+      document.getElementById('checkin-habit-id').value = habit.id;
+      document.getElementById('checkin-modal-title').textContent = `Check In: ${habit.name}`;
+      document.getElementById('checkin-learn-input').value = '';
+
+      const detailsList = document.getElementById('checkin-details-list');
+      detailsList.innerHTML = '';
+      addDetailPointRow('');
+
+      const modal = document.getElementById('checkin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCheckinModal() {
+      const modal = document.getElementById('checkin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitHabitCheckin(e) {
+      e.preventDefault();
+      const now = getNow();
+      const todayStr = toDateStr(now);
+      const habitId = document.getElementById('checkin-habit-id').value;
+      const habit = appState.habits.find(h => h.id === habitId);
+      if (!habit) return;
+
+      const status = getHabitStatusForDate(habit, todayStr, now);
+      if (status.state !== 'ACTIVE_WINDOW') {
+        closeCheckinModal();
+        auditPenaltiesAndSync();
+        renderAll();
+        showToast('The 15-minute completion window expired.', 'error');
+        return;
+      }
+
+      const whatLearned = document.getElementById('checkin-learn-input').value.trim();
+      const detailInputs = [...document.querySelectorAll('#checkin-details-list .detail-point-input')];
+      const detailsList = detailInputs.map(inp => inp.value.trim()).filter(Boolean);
+
+      if (!whatLearned || detailsList.length === 0) return;
+
+      const ciId = `ci-${Date.now()}`;
+      appState.checkins.unshift({
+        id: ciId,
+        habitId: habit.id,
+        habitName: habit.name,
+        dateStr: todayStr,
+        completedAt: now.toISOString(),
+        detailsList,
+        whatLearned
+      });
+
+      // Automatically schedule Day +1, Day +4, Day +7 revisions
+      [1, 4, 7].forEach(interval => {
+        appState.revisions.push({
+          id: `rev-${ciId}-${interval}`,
+          checkinId: ciId,
+          habitId: habit.id,
+          habitName: habit.name,
+          topic: whatLearned,
+          detailsList,
+          intervalDays: interval,
+          dueDateStr: addDaysToDateStr(todayStr, interval),
+          status: 'pending',
+          completedAt: null
+        });
+      });
+
+      saveState();
+      closeCheckinModal();
+      triggerConfettiBurst();
+      renderAll();
+      showToast(`Saved "${whatLearned}"`, 'success');
+    }
+
+    function completeRevisionTask(revId) {
+      const todayStr = toDateStr(getNow());
+      const rev = appState.revisions.find(r => r.id === revId);
+      if (!rev || rev.status === 'completed') return;
+
+      // Only allow completing revisions scheduled for today
+      if (rev.dueDateStr !== todayStr) {
+        showToast('Only today’s scheduled revisions can be marked complete.', 'error');
+        return;
+      }
+
+      rev.status = 'completed';
+      rev.completedAt = getNow().toISOString();
+      saveState();
+      triggerConfettiBurst();
+      renderAll();
+      showToast(`Completed Day +${rev.intervalDays} revision: "${rev.topic}"`, 'success');
+    }
+
+    // =========================================================================
+    // 4. HABIT CREATE, EDIT, DELETE & HOLIDAY SCHEDULER
+    // =========================================================================
+    function openHabitModal(habitId = null) {
+      const modal = document.getElementById('habit-modal');
+      const titleEl = document.getElementById('habit-modal-title');
+      const submitBtn = document.getElementById('habit-modal-submit-btn');
+      const idInput = document.getElementById('edit-habit-id');
+      const nameInput = document.getElementById('habit-name-input');
+      const startInput = document.getElementById('habit-start-input');
+      const endInput = document.getElementById('habit-end-input');
+
+      if (habitId) {
+        const habit = appState.habits.find(h => h.id === habitId);
+        if (!habit) return;
+        titleEl.textContent = 'Edit Habit';
+        submitBtn.textContent = 'Update Habit';
+        idInput.value = habit.id;
+        nameInput.value = habit.name;
+        startInput.value = habit.startTime;
+        endInput.value = habit.endTime;
+      } else {
+        titleEl.textContent = 'Create Habit';
+        submitBtn.textContent = 'Save Habit';
+        idInput.value = '';
+        nameInput.value = '';
+        startInput.value = '09:00';
+        endInput.value = '10:00';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHabitModal() {
+      const modal = document.getElementById('habit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveHabit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-habit-id').value;
+      const name = document.getElementById('habit-name-input').value.trim();
+      const startTime = document.getElementById('habit-start-input').value;
+      const endTime = document.getElementById('habit-end-input').value;
+
+      if (!name) return;
+      if (timeToMins(endTime) <= timeToMins(startTime)) {
+        showToast('End time must be after start time.', 'error');
+        return;
+      }
+
+      if (editId) {
+        const habit = appState.habits.find(h => h.id === editId);
+        if (habit) {
+          habit.name = name;
+          habit.startTime = startTime;
+          habit.endTime = endTime;
+          // Update habit name references in checkins & revisions
+          appState.checkins.forEach(c => { if (c.habitId === editId) c.habitName = name; });
+          appState.revisions.forEach(r => { if (r.habitId === editId) r.habitName = name; });
+        }
+        showToast(`Updated "${name}"`, 'success');
+      } else {
+        const todayStr = toDateStr(getNow());
+        appState.habits.push({
+          id: `h-${Date.now()}`,
+          name,
+          startTime,
+          endTime,
+          createdDateStr: todayStr
+        });
+        showToast(`Added "${name}"`, 'success');
+      }
+
+      appState.habits.sort((a, b) => timeToMins(a.startTime) - timeToMins(b.startTime));
+      saveState();
+      closeHabitModal();
+      renderAll();
+    }
+
+    function deleteHabit(habitId) {
+      const habit = appState.habits.find(h => h.id === habitId);
+      if (!habit) return;
+      appState.habits = appState.habits.filter(h => h.id !== habitId);
+      saveState();
+      renderAll();
+      showToast(`Deleted "${habit.name}"`, 'info');
+    }
+
+    function handleDeclareHoliday(e) {
+      e.preventDefault();
+      const dateStr = document.getElementById('holiday-date-input').value;
+      const reason = document.getElementById('holiday-reason-input').value.trim();
+      if (!dateStr || !reason) return;
+
+      const now = getNow();
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const targetStart = new Date(y, m - 1, d, 0, 0, 0);
+      const hoursAhead = (targetStart.getTime() - now.getTime()) / (1000 * 60 * 60);
+
+      if (hoursAhead < 24) {
+        showToast('Holidays must be scheduled at least 24 hours in advance.', 'error');
+        return;
+      }
+
+      if (appState.holidays.some(h => h.dateStr === dateStr)) {
+        showToast('A holiday is already scheduled for that date.', 'error');
+        return;
+      }
+
+      const monthPrefix = dateStr.slice(0, 7);
+      const usedInMonth = appState.holidays.filter(h => h.dateStr.startsWith(monthPrefix)).length;
+      const exceededCap = usedInMonth >= 4;
+
+      appState.holidays.push({
+        id: `hol-${Date.now()}`,
+        dateStr,
+        reason,
+        declaredAt: toDateStr(now),
+        exceededCap
+      });
+
+      if (exceededCap) {
+        addPenaltyIfUnique(
+          `hol-cap-${dateStr}`,
+          `Exceeded monthly holiday quota on ${dateStr}`,
+          dateStr
+        );
+        showToast('Holiday scheduled (+1 Penalty added for exceeding 4/month).', 'error');
+      } else {
+        triggerConfettiBurst();
+        showToast(`Holiday scheduled for ${dateStr}`, 'success');
+      }
+
+      document.getElementById('holiday-reason-input').value = '';
+      saveState();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. RENDERING ENGINE
+    // =========================================================================
+    function renderAll() {
+      const now = getNow();
+      const todayStr = toDateStr(now);
+      const yestStr = addDaysToDateStr(todayStr, -1);
+
+      renderOverviewKPIs(todayStr, yestStr);
+      renderTodayHabitsList(todayStr, now);
+      renderCalendar(todayStr);
+      renderLearnTab();
+      renderRevisionTab(todayStr);
+      renderProgressTab(todayStr, yestStr);
+      renderHolidaysTab(todayStr);
+    }
+
+    function renderOverviewKPIs(todayStr, yestStr) {
+      const yestStats = getDayCompletionStats(yestStr);
+      const todayStats = getDayCompletionStats(todayStr);
+
+      document.getElementById('kpi-yesterday-pct').textContent = `${yestStats.pct}%`;
+      document.getElementById('kpi-yesterday-detail').textContent = yestStats.isHoliday
+        ? 'Declared Holiday'
+        : `${yestStats.completed} of ${yestStats.total} habits completed`;
+      document.getElementById('ring-yesterday').setAttribute('stroke-dasharray', `${yestStats.pct}, 100`);
+
+      document.getElementById('kpi-today-pct').textContent = `${todayStats.pct}%`;
+      document.getElementById('kpi-today-detail').textContent = todayStats.isHoliday
+        ? 'Declared Holiday'
+        : `${todayStats.completed} of ${todayStats.total} completed`;
+      document.getElementById('ring-today').setAttribute('stroke-dasharray', `${todayStats.pct}, 100`);
+
+      const delta = todayStats.pct - yestStats.pct;
+      const deltaEl = document.getElementById('kpi-today-delta');
+      if (delta >= 0) {
+        deltaEl.textContent = `▲ +${delta}%`;
+        deltaEl.className = 'sticker-badge bg-emerald-100 text-emerald-800 text-[10px] py-0.5 px-2';
+      } else {
+        deltaEl.textContent = `▼ ${delta}%`;
+        deltaEl.className = 'sticker-badge bg-rose-100 text-rose-800 text-[10px] py-0.5 px-2';
+      }
+
+      const dStreak = computeDisciplineStreak();
+      const pStreak = appState.penalties.length;
+      document.getElementById('kpi-discipline-streak').textContent = dStreak;
+      document.getElementById('kpi-punishment-streak').textContent = pStreak;
+      document.getElementById('nav-discipline-count').textContent = dStreak;
+      document.getElementById('nav-punishment-count').textContent = pStreak;
+
+      const latestPenalty = appState.penalties[appState.penalties.length - 1];
+      document.getElementById('kpi-punishment-reason').textContent = latestPenalty
+        ? latestPenalty.reason
+        : 'No penalties recorded';
+
+      const holPill = document.getElementById('today-holiday-pill');
+      if (todayStats.isHoliday) holPill.classList.remove('hidden');
+      else holPill.classList.add('hidden');
+    }
+
+    function renderTodayHabitsList(todayStr, now) {
+      const container = document.getElementById('today-habits-list');
+      if (appState.habits.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 rounded-2xl border border-dashed border-black/15 text-center space-y-2">
+            <p class="font-display font-bold text-base text-appleInk">No habits added yet</p>
+            <p class="text-xs text-appleSub">Click "+ Add Habit" to schedule your first daily session.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Dynamic Priority Sorting:
+      // 1. Uncompleted habit in its 15-min post-end window stays on TOP
+      // 2. Currently running habit is next on TOP
+      // 3. Upcoming habits in chronological order
+      // 4. Completed & Not Complete (expired 15m) habits move to the END of all habits
+      const enriched = appState.habits.map(h => ({
+        habit: h,
+        status: getHabitStatusForDate(h, todayStr, now)
+      }));
+
+      enriched.sort((a, b) => {
+        if (a.status.sortRank !== b.status.sortRank) {
+          return a.status.sortRank - b.status.sortRank;
+        }
+        return timeToMins(a.habit.startTime) - timeToMins(b.habit.startTime);
+      });
+
+      container.innerHTML = enriched.map(({ habit: h, status }) => {
+        const start12 = formatMinsTo12H(timeToMins(h.startTime));
+        const end12 = formatMinsTo12H(timeToMins(h.endTime));
+
+        let cardStyle = 'bg-white/90 border-black/[0.07]';
+        let actionHtml = '';
+
+        if (status.state === 'ACTIVE_WINDOW') {
+          cardStyle = 'bg-gradient-to-r from-emerald-50 to-teal-50/90 border-emerald-400 active-window-pulse';
+          actionHtml = `
+            <button onclick="openCheckinModal('${h.id}')" class="spring-btn px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs sm:text-sm font-extrabold shadow-glow-green flex items-center gap-2">
+              <span>Complete</span>
+              <span class="px-2 py-0.5 rounded-lg bg-black/20 font-mono text-xs">${status.remainingFormatted}</span>
+            </button>
+          `;
+        } else if (status.state === 'COMPLETED') {
+          cardStyle = 'bg-emerald-50/50 border-emerald-200/80';
+          actionHtml = `
+            <span class="px-3.5 py-2 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+              Complete ✅
+            </span>
+          `;
+        } else if (status.state === 'NOT_COMPLETE') {
+          cardStyle = 'bg-rose-50/60 border-rose-200/80';
+          actionHtml = `
+            <span class="px-3.5 py-2 rounded-2xl bg-rose-100 text-rose-700 text-xs font-extrabold">
+              Not Complete
+            </span>
+          `;
+        } else if (status.state === 'HOLIDAY') {
+          cardStyle = 'bg-violet-50/60 border-violet-200/80';
+          actionHtml = `
+            <span class="px-3.5 py-2 rounded-2xl bg-violet-100 text-violet-800 text-xs font-extrabold">
+              Holiday
+            </span>
+          `;
+        } else {
+          actionHtml = `
+            <span class="px-3 py-2 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold">
+              ${status.label}
+            </span>
+          `;
+        }
+
+        const learnedNote = status.checkin
+          ? `<div class="mt-2.5 pt-2.5 border-t border-emerald-200/60 text-xs text-emerald-950">
+               <strong>Concept:</strong> ${escapeHtml(status.checkin.whatLearned)}
+             </div>`
+          : '';
+
+        return `
+          <div class="p-4 rounded-2xl border transition-all ${cardStyle}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-display font-extrabold text-base sm:text-lg text-appleInk">${escapeHtml(h.name)}</span>
+                </div>
+                <div class="text-xs text-appleSub font-medium">
+                  🕒 <strong class="text-appleInk">${start12} – ${end12}</strong>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                ${actionHtml}
+                <button onclick="openHabitModal('${h.id}')" class="spring-btn p-2 rounded-xl bg-black/[0.04] hover:bg-black/10 text-appleSub hover:text-appleInk" title="Edit Habit">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="deleteHabit('${h.id}')" class="spring-btn p-2 rounded-xl bg-black/[0.04] hover:bg-rose-100 text-appleSub hover:text-rose-600" title="Delete Habit">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+            ${learnedNote}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeCalendarMonth(delta) {
+      appState.calMonthOffset += delta;
+      renderCalendar(toDateStr(getNow()));
+    }
+
+    function renderCalendar(todayStr) {
+      const now = getNow();
+      const baseMonth = new Date(now.getFullYear(), now.getMonth() + appState.calMonthOffset, 1);
+      const year = baseMonth.getFullYear();
+      const month = baseMonth.getMonth();
+
+      document.getElementById('calendar-month-label').textContent = baseMonth.toLocaleDateString([], { month: 'long', year: 'numeric' });
+
+      const firstDayWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDayWeekday; i++) {
+        cellsHtml += `<div class="h-12 rounded-xl"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dObj = new Date(year, month, day);
+        const dStr = toDateStr(dObj);
+        const stats = getDayCompletionStats(dStr);
+        const isSelected = appState.selectedCalDate === dStr;
+        const isToday = dStr === todayStr;
+
+        let bgClass = 'bg-slate-100 text-slate-400';
+        let subLabel = '—';
+
+        if (dStr > todayStr && !stats.isHoliday) {
+          bgClass = 'bg-slate-100/80 text-slate-400';
+          subLabel = '—';
+        } else if (stats.isHoliday) {
+          bgClass = 'bg-violet-500 text-white shadow-sm';
+          subLabel = 'HOL';
+        } else if (stats.total === 0) {
+          bgClass = 'bg-slate-100 text-slate-500';
+          subLabel = '0%';
+        } else if (stats.pct >= 80) {
+          bgClass = 'bg-emerald-500 text-white shadow-sm';
+          subLabel = `${stats.pct}%`;
+        } else if (stats.pct >= 50) {
+          bgClass = 'bg-amber-400 text-amber-950 shadow-sm';
+          subLabel = `${stats.pct}%`;
+        } else {
+          bgClass = 'bg-rose-500 text-white shadow-sm';
+          subLabel = `${stats.pct}%`;
+        }
+
+        const ringClass = isSelected ? 'ring-2 ring-offset-2 ring-appleInk scale-105' : isToday ? 'ring-2 ring-blue-500' : '';
+
+        cellsHtml += `
+          <button onclick="selectCalendarDate('${dStr}')" class="spring-btn h-12 rounded-xl flex flex-col items-center justify-center p-1 transition ${bgClass} ${ringClass}">
+            <span class="text-xs font-extrabold leading-none">${day}</span>
+            <span class="text-[9px] font-bold opacity-90 mt-1 leading-none">${subLabel}</span>
+          </button>
+        `;
+      }
+
+      document.getElementById('calendar-grid').innerHTML = cellsHtml;
+      renderCalendarInspector(appState.selectedCalDate || todayStr, todayStr);
+    }
+
+    function selectCalendarDate(dateStr) {
+      appState.selectedCalDate = dateStr;
+      renderCalendar(toDateStr(getNow()));
+    }
+
+    function renderCalendarInspector(dateStr, todayStr) {
+      const stats = getDayCompletionStats(dateStr);
+      const dayCheckins = appState.checkins.filter(c => c.dateStr === dateStr);
+      const holiday = appState.holidays.find(h => h.dateStr === dateStr);
+
+      document.getElementById('inspector-date-title').textContent = `${dateStr} ${dateStr === todayStr ? '(Today)' : ''}`;
+      const badge = document.getElementById('inspector-pct-badge');
+      badge.textContent = holiday ? 'HOLIDAY' : dateStr > todayStr ? '—' : `${stats.pct}%`;
+
+      const detailsEl = document.getElementById('inspector-details');
+      if (holiday) {
+        detailsEl.innerHTML = `<div class="text-violet-300 font-semibold">🏖️ ${escapeHtml(holiday.reason)}</div>`;
+      } else if (dateStr > todayStr) {
+        detailsEl.innerHTML = `<div>Scheduled date.</div>`;
+      } else if (dayCheckins.length === 0) {
+        detailsEl.innerHTML = `<div class="text-slate-300 font-medium">No completed habits recorded on this date.</div>`;
+      } else {
+        detailsEl.innerHTML = dayCheckins.map(c => `
+          <div class="p-2 rounded-xl bg-white/10">
+            <div class="font-bold text-emerald-300">✅ ${escapeHtml(c.habitName)}</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">${escapeHtml(c.whatLearned)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 6. LEARN LOG TAB RENDERER
+    // =========================================================================
+    function renderLearnTab() {
+      const totalCheckins = appState.checkins.length;
+      const totalOpportunities = totalCheckins + appState.penalties.filter(p => p.key.startsWith('miss-habit-')).length;
+      const capturePct = totalOpportunities > 0 ? Math.round((totalCheckins / totalOpportunities) * 100) : 100;
+
+      document.getElementById('nav-learn-count').textContent = totalCheckins;
+      document.getElementById('learn-capture-pct').textContent = `${capturePct}%`;
+      document.getElementById('learn-total-topics').textContent = totalCheckins;
+
+      const filterSelect = document.getElementById('learn-habit-filter');
+      const currentVal = filterSelect.value;
+      filterSelect.innerHTML = `<option value="ALL">All Habits (${totalCheckins})</option>` +
+        appState.habits.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
+      if ([...filterSelect.options].some(o => o.value === currentVal)) filterSelect.value = currentVal;
+
+      const breakdownEl = document.getElementById('learn-habit-breakdown');
+      breakdownEl.innerHTML = appState.habits.map(h => {
+        const hDone = appState.checkins.filter(c => c.habitId === h.id).length;
+        const hMissed = appState.penalties.filter(p => p.key.includes(`-${h.id}`)).length;
+        const hPct = (hDone + hMissed) > 0 ? Math.round((hDone / (hDone + hMissed)) * 100) : 100;
+        return `
+          <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <div class="font-display font-bold text-base text-appleInk">${escapeHtml(h.name)}</div>
+              <div class="text-xs text-appleSub">${hDone} sessions logged</div>
+            </div>
+            <div class="text-right">
+              <div class="font-display font-extrabold text-xl text-blue-600">${hPct}%</div>
+              <div class="text-[10px] font-bold uppercase text-appleSub">Completion</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const query = (document.getElementById('learn-search-input').value || '').toLowerCase();
+      const selectedHabit = filterSelect.value;
+      const filtered = appState.checkins.filter(c => {
+        const matchesHabit = selectedHabit === 'ALL' || c.habitId === selectedHabit;
+        const detailsJoined = (c.detailsList || []).join(' ').toLowerCase();
+        const matchesText = c.whatLearned.toLowerCase().includes(query) || detailsJoined.includes(query) || c.habitName.toLowerCase().includes(query);
+        return matchesHabit && matchesText;
+      });
+
+      const gridEl = document.getElementById('learn-entries-grid');
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-8 text-center text-sm text-appleSub">No learning logs recorded yet.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map(c => {
+        const pointsHtml = (c.detailsList || []).map((pt, idx) => `
+          <div class="text-xs text-appleSub"><strong class="text-appleInk">${idx + 1}.</strong> ${escapeHtml(pt)}</div>
+        `).join('');
+
+        return `
+          <div class="glass-card glass-card-hover rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="sticker-badge bg-blue-100 text-blue-800">${escapeHtml(c.habitName)}</span>
+              <span class="text-xs font-semibold text-appleSub">${c.dateStr}</span>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Concept</div>
+              <h4 class="font-display font-bold text-base text-appleInk mt-0.5">${escapeHtml(c.whatLearned)}</h4>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-black/5 space-y-1">
+              ${pointsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. REVISION HUB (SUB-SECTIONS, TODAY-ONLY %, HABIT-WISE +7/+4/+1 ORDER)
+    // =========================================================================
+    function setRevFilter(filter) {
+      appState.revFilter = filter;
+      document.querySelectorAll('.rev-filter-btn').forEach(btn => {
+        if (btn.dataset.revfilter === filter) {
+          btn.className = 'rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-appleInk text-white text-xs font-bold';
+        } else {
+          btn.className = 'rev-filter-btn spring-btn px-3.5 py-2 rounded-xl bg-white text-appleSub hover:text-appleInk text-xs font-bold';
+        }
+      });
+      renderRevisionTab(toDateStr(getNow()));
+    }
+
+    function renderRevisionCard(rev, todayStr) {
+      const isCompleted = rev.status === 'completed';
+      const isIncomplete = !isCompleted && rev.dueDateStr < todayStr;
+      const isDueToday = !isCompleted && rev.dueDateStr === todayStr;
+      const isUpcoming = !isCompleted && rev.dueDateStr > todayStr;
+
+      let statusBadge = `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Upcoming • ${rev.dueDateStr}</span>`;
+      let borderStyle = 'border-black/5';
+      let btnHtml = '';
+
+      if (isCompleted) {
+        statusBadge = `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Completed ✅</span>`;
+        borderStyle = 'border-emerald-200/80 bg-emerald-50/40';
+        btnHtml = `<button disabled class="w-full py-2.5 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-extrabold cursor-default">Completed</button>`;
+      } else if (isIncomplete) {
+        statusBadge = `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">Incomplete (${rev.dueDateStr})</span>`;
+        borderStyle = 'border-rose-300 bg-rose-50/40';
+        btnHtml = `<button disabled class="w-full py-2.5 rounded-2xl bg-rose-100 text-rose-700 text-xs font-extrabold cursor-not-allowed">Incomplete</button>`;
+      } else if (isDueToday) {
+        statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Due Today</span>`;
+        borderStyle = 'border-amber-300 bg-amber-50/40';
+        btnHtml = `<button onclick="completeRevisionTask('${rev.id}')" class="spring-btn w-full py-2.5 rounded-2xl bg-appleInk hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm transition">Complete</button>`;
+      } else if (isUpcoming) {
+        btnHtml = `<button disabled class="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">Scheduled (${rev.dueDateStr})</button>`;
+      }
+
+      const detailsPreview = (rev.detailsList || []).length > 0
+        ? `<div class="text-xs text-appleSub space-y-0.5">${rev.detailsList.map((d, i) => `<div>${i + 1}. ${escapeHtml(d)}</div>`).join('')}</div>`
+        : '';
+
+      return `
+        <div class="glass-card glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-4 border ${borderStyle}">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="sticker-badge bg-indigo-100 text-indigo-800">+${rev.intervalDays} Day • ${escapeHtml(rev.habitName)}</span>
+              ${statusBadge}
+            </div>
+            <h4 class="font-display font-bold text-base text-appleInk leading-snug">${escapeHtml(rev.topic)}</h4>
+            ${detailsPreview}
+          </div>
+          <div>${btnHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderRevisionTab(todayStr) {
+      // Percentage ONLY for today's revisions
+      const todaysRevisions = appState.revisions.filter(r => r.dueDateStr === todayStr);
+      const todaysCompleted = todaysRevisions.filter(r => r.status === 'completed').length;
+      const todayRevPct = todaysRevisions.length > 0 ? Math.round((todaysCompleted / todaysRevisions.length) * 100) : 0;
+
+      const dueTodayPendingCount = todaysRevisions.filter(r => r.status !== 'completed').length;
+      document.getElementById('nav-rev-badge').textContent = dueTodayPendingCount;
+      document.getElementById('rev-completion-pct').textContent = `${todayRevPct}%`;
+      document.getElementById('rev-fraction-label').textContent = `${todaysCompleted} / ${todaysRevisions.length}`;
+
+      const query = (document.getElementById('rev-search-input')?.value || '').toLowerCase();
+      const matchesSearch = (r) => {
+        if (!query) return true;
+        const detailsTxt = (r.detailsList || []).join(' ').toLowerCase();
+        return r.topic.toLowerCase().includes(query) || r.habitName.toLowerCase().includes(query) || detailsTxt.includes(query);
+      };
+
+      const container = document.getElementById('revision-cards-container');
+      const filter = appState.revFilter;
+
+      // Helper: Group habit-wise in habit order, and within each habit sort +7, +4, +1
+      const renderHabitWiseSections = (items) => {
+        if (items.length === 0) {
+          return `<div class="glass-card rounded-3xl p-8 text-center text-sm text-appleSub">No revision topics in this section.</div>`;
+        }
+
+        const habitOrderIds = appState.habits.map(h => h.id);
+        const extraHabitIds = [...new Set(items.map(r => r.habitId))].filter(id => !habitOrderIds.includes(id));
+        const allHabitIds = [...habitOrderIds, ...extraHabitIds];
+
+        const sections = allHabitIds.map(hId => {
+          const hRevs = items
+            .filter(r => r.habitId === hId)
+            .sort((a, b) => b.intervalDays - a.intervalDays); // +7 first, then +4, then +1
+          if (hRevs.length === 0) return '';
+          const hName = hRevs[0].habitName;
+          return `
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <h3 class="font-display font-extrabold text-lg text-appleInk">${escapeHtml(hName)}</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-black/5 text-appleSub text-xs font-bold">${hRevs.length}</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${hRevs.map(r => renderRevisionCard(r, todayStr)).join('')}
+              </div>
+            </div>
+          `;
+        }).filter(Boolean);
+
+        return sections.join('');
+      };
+
+      if (filter === 'ALL') {
+        // Contains today's and upcoming revisions only
+        const list = appState.revisions
+          .filter(r => r.dueDateStr >= todayStr && matchesSearch(r))
+          .sort((a, b) => a.dueDateStr.localeCompare(b.dueDateStr) || b.intervalDays - a.intervalDays);
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-sm text-appleSub">No today or upcoming revisions scheduled.</div>`;
+          return;
+        }
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(r => renderRevisionCard(r, todayStr)).join('')}</div>`;
+      } else if (filter === 'DUE_TODAY') {
+        const list = todaysRevisions.filter(matchesSearch);
+        container.innerHTML = renderHabitWiseSections(list);
+      } else if (filter === 'DAY_7') {
+        const list = todaysRevisions.filter(r => r.intervalDays === 7 && matchesSearch(r));
+        container.innerHTML = renderHabitWiseSections(list);
+      } else if (filter === 'DAY_4') {
+        const list = todaysRevisions.filter(r => r.intervalDays === 4 && matchesSearch(r));
+        container.innerHTML = renderHabitWiseSections(list);
+      } else if (filter === 'DAY_1') {
+        const list = todaysRevisions.filter(r => r.intervalDays === 1 && matchesSearch(r));
+        container.innerHTML = renderHabitWiseSections(list);
+      } else if (filter === 'COMPLETED') {
+        const list = appState.revisions
+          .filter(r => r.status === 'completed' && matchesSearch(r))
+          .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+        if (list.length === 0) {
+          container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-sm text-appleSub">No completed revisions yet.</div>`;
+          return;
+        }
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(r => renderRevisionCard(r, todayStr)).join('')}</div>`;
+      } else if (filter === 'INCOMPLETE') {
+        const list = appState.revisions
+          .filter(r => r.status !== 'completed' && r.dueDateStr < todayStr && matchesSearch(r))
+          .sort((a, b) => b.dueDateStr.localeCompare(a.dueDateStr));
+        if (list.length === 0) {
+          container.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center text-sm text-appleSub">No incomplete revisions.</div>`;
+          return;
+        }
+        container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(r => renderRevisionCard(r, todayStr)).join('')}</div>`;
+      }
+    }
+
+    // =========================================================================
+    // 8. PROGRESS & ANALYTICS COMPARISON + WEEKLY/MONTHLY TOPIC NAMES
+    // =========================================================================
+    function getRangeAveragePct(endDateStr, numDays) {
+      let sum = 0;
+      for (let i = 0; i < numDays; i++) {
+        const d = addDaysToDateStr(endDateStr, -i);
+        sum += getDayCompletionStats(d).pct;
+      }
+      return Math.round(sum / numDays);
+    }
+
+    function renderProgressTab(todayStr, yestStr) {
+      const todayPct = getDayCompletionStats(todayStr).pct;
+      const yestPct = getDayCompletionStats(yestStr).pct;
+      const dayDelta = todayPct - yestPct;
+
+      const thisWeekPct = getRangeAveragePct(todayStr, 7);
+      const lastWeekPct = getRangeAveragePct(addDaysToDateStr(todayStr, -7), 7);
+      const weekDelta = thisWeekPct - lastWeekPct;
+
+      const monthPrefix = todayStr.slice(0, 7);
+      const now = getNow();
+      const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const prevMonthPrefix = toDateStr(prevMonthDate).slice(0, 7);
+
+      const getMonthAvg = (prefix) => {
+        const daysInPrefix = [...new Set([
+          ...appState.checkins.filter(c => c.dateStr.startsWith(prefix)).map(c => c.dateStr),
+          ...appState.holidays.filter(h => h.dateStr.startsWith(prefix)).map(h => h.dateStr),
+          ...(prefix === monthPrefix ? [todayStr] : [])
+        ])];
+        if (daysInPrefix.length === 0) return 0;
+        const total = daysInPrefix.reduce((acc, d) => acc + getDayCompletionStats(d).pct, 0);
+        return Math.round(total / daysInPrefix.length);
+      };
+
+      const thisMonthPct = getMonthAvg(monthPrefix);
+      const lastMonthPct = getMonthAvg(prevMonthPrefix);
+      const monthDelta = thisMonthPct - lastMonthPct;
+
+      document.getElementById('comp-today-val').textContent = `${todayPct}%`;
+      document.getElementById('comp-yest-val').textContent = `${yestPct}%`;
+      document.getElementById('comp-day-bar').style.width = `${todayPct}%`;
+      setDeltaBadge('comp-day-badge', dayDelta);
+      document.getElementById('comp-day-verdict').textContent = dayDelta >= 0
+        ? `Improved by +${dayDelta}% compared to yesterday.`
+        : `Trailing yesterday by ${Math.abs(dayDelta)}%.`;
+
+      document.getElementById('comp-thisweek-val').textContent = `${thisWeekPct}%`;
+      document.getElementById('comp-lastweek-val').textContent = `${lastWeekPct}%`;
+      document.getElementById('comp-week-bar').style.width = `${thisWeekPct}%`;
+      setDeltaBadge('comp-week-badge', weekDelta);
+      document.getElementById('comp-week-verdict').textContent = weekDelta >= 0
+        ? `Weekly consistency improved by +${weekDelta}% over last week.`
+        : `Weekly average dipped ${Math.abs(weekDelta)}% compared to last week.`;
+
+      document.getElementById('comp-thismonth-val').textContent = `${thisMonthPct}%`;
+      document.getElementById('comp-lastmonth-val').textContent = `${lastMonthPct}%`;
+      document.getElementById('comp-month-bar').style.width = `${thisMonthPct}%`;
+      setDeltaBadge('comp-month-badge', monthDelta);
+      document.getElementById('comp-month-verdict').textContent = monthDelta >= 0
+        ? `Monthly trajectory improved by +${monthDelta}%.`
+        : `Monthly average is ${Math.abs(monthDelta)}% below last month.`;
+
+      const habitListEl = document.getElementById('habit-comparison-list');
+      if (appState.habits.length === 0) {
+        habitListEl.innerHTML = `<div class="col-span-full text-xs text-appleSub">Add habits to track improvement trends.</div>`;
+      } else {
+        habitListEl.innerHTML = appState.habits.map(h => {
+          let recentHits = 0;
+          let priorHits = 0;
+          for (let i = 0; i < 7; i++) {
+            const dRecent = addDaysToDateStr(todayStr, -i);
+            if (appState.checkins.some(c => c.habitId === h.id && c.dateStr === dRecent) || appState.holidays.some(hol => hol.dateStr === dRecent)) {
+              recentHits++;
+            }
+            const dPrior = addDaysToDateStr(todayStr, -(i + 7));
+            if (appState.checkins.some(c => c.habitId === h.id && c.dateStr === dPrior) || appState.holidays.some(hol => hol.dateStr === dPrior)) {
+              priorHits++;
+            }
+          }
+          const recentPct = Math.round((recentHits / 7) * 100);
+          const priorPct = Math.round((priorHits / 7) * 100);
+          const diff = recentPct - priorPct;
+          const improving = diff >= 0;
+
+          return `
+            <div class="p-5 rounded-3xl bg-white/90 border border-black/5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-display font-extrabold text-lg text-appleInk">${escapeHtml(h.name)}</h4>
+                  <span class="text-xs text-appleSub font-medium">${h.startTime} – ${h.endTime}</span>
+                </div>
+                <span class="sticker-badge ${improving ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${improving ? `📈 Improving (+${diff}%)` : `📉 Not Improving (${diff}%)`}
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-appleInk">Recent 7d: ${recentPct}%</span>
+                <span class="text-appleSub">Prior 7d: ${priorPct}%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-700 ${improving ? 'bg-emerald-500' : 'bg-rose-500'}" style="width: ${recentPct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Topic Names Learned This Week & This Month (Topic names only, no description)
+      const weekStartStr = addDaysToDateStr(todayStr, -6);
+      const weekTopics = [...new Set(
+        appState.checkins
+          .filter(c => c.dateStr >= weekStartStr && c.dateStr <= todayStr)
+          .map(c => c.whatLearned)
+      )];
+
+      const monthTopics = [...new Set(
+        appState.checkins
+          .filter(c => c.dateStr.startsWith(monthPrefix))
+          .map(c => c.whatLearned)
+      )];
+
+      document.getElementById('week-topics-count').textContent = weekTopics.length;
+      document.getElementById('week-learned-topics-list').innerHTML = weekTopics.length === 0
+        ? `<span class="text-xs text-appleSub">No topics learned this week yet.</span>`
+        : weekTopics.map(t => `<span class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200/70 text-indigo-950 text-xs font-bold">${escapeHtml(t)}</span>`).join('');
+
+      document.getElementById('month-topics-count').textContent = monthTopics.length;
+      document.getElementById('month-learned-topics-list').innerHTML = monthTopics.length === 0
+        ? `<span class="text-xs text-appleSub">No topics learned this month yet.</span>`
+        : monthTopics.map(t => `<span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-950 text-xs font-bold">${escapeHtml(t)}</span>`).join('');
+    }
+
+    function setDeltaBadge(elId, delta) {
+      const el = document.getElementById(elId);
+      if (delta >= 0) {
+        el.textContent = `▲ +${delta}%`;
+        el.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700';
+      } else {
+        el.textContent = `▼ ${delta}%`;
+        el.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700';
+      }
+    }
+
+    // =========================================================================
+    // 9. HOLIDAY & EXCEPTION MANAGER RENDERER
+    // =========================================================================
+    function renderHolidaysTab(todayStr) {
+      const monthPrefix = todayStr.slice(0, 7);
+      const usedThisMonth = appState.holidays.filter(h => h.dateStr.startsWith(monthPrefix)).length;
+
+      document.getElementById('nav-hol-badge').textContent = `${usedThisMonth}/4`;
+      document.getElementById('holiday-quota-text').textContent = `${usedThisMonth} / 4 Used`;
+      const pct = Math.min(100, (usedThisMonth / 4) * 100);
+      const bar = document.getElementById('holiday-quota-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full transition-all duration-500 ${usedThisMonth > 4 ? 'bg-rose-500' : 'bg-violet-600'}`;
+
+      const dateInput = document.getElementById('holiday-date-input');
+      if (!dateInput.value) {
+        dateInput.value = addDaysToDateStr(todayStr, 2);
+      }
+
+      const listEl = document.getElementById('holidays-list');
+      if (appState.holidays.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-sm text-appleSub">No holidays scheduled.</div>`;
+        return;
+      }
+
+      const sorted = [...appState.holidays].sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+      listEl.innerHTML = sorted.map(h => `
+        <div class="p-4 rounded-2xl border ${h.exceededCap ? 'bg-rose-50/70 border-rose-200' : 'bg-violet-50/60 border-violet-200/80'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-sm text-appleInk">🏖️ ${h.dateStr}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${h.exceededCap ? 'bg-rose-100 text-rose-700' : 'bg-violet-100 text-violet-800'}">
+                ${h.exceededCap ? 'Extra Holiday' : 'Scheduled'}
+              </span>
+            </div>
+            <p class="text-xs text-appleSub mt-1 font-medium">${escapeHtml(h.reason)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION & VFX CONFETTI / TOAST SYSTEM
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.remove('view-enter');
+        void target.offsetWidth;
+        target.classList.add('view-enter');
+      }
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-white', 'text-appleInk', 'shadow-sm');
+          btn.classList.remove('text-appleSub');
+        } else {
+          btn.classList.remove('bg-white', 'text-appleInk', 'shadow-sm');
+          btn.classList.add('text-appleSub');
+        }
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-400/50',
+        error: 'bg-rose-950 text-white border-rose-400/60',
+        info: 'bg-slate-900 text-white border-indigo-400/50'
+      };
+      toast.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 view-enter ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    const vfxCanvas = document.getElementById('vfx-canvas');
+    const vfxCtx = vfxCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeVfxCanvas() {
+      vfxCanvas.width = window.innerWidth;
+      vfxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeVfxCanvas);
+    resizeVfxCanvas();
+
+    function triggerConfettiBurst() {
+      const palette = ['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.42;
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 9;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 5 + Math.random() * 6,
+          color: palette[i % palette.length],
+          alpha: 1,
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+    }
+
+    function animateVfxLoop() {
+      vfxCtx.clearRect(0, 0, vfxCanvas.width, vfxCanvas.height);
+      particles = particles.filter(p => p.alpha > 0.02);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.alpha *= 0.965;
+        p.rotation += p.vRot;
+
+        vfxCtx.save();
+        vfxCtx.globalAlpha = p.alpha;
+        vfxCtx.translate(p.x, p.y);
+        vfxCtx.rotate((p.rotation * Math.PI) / 180);
+        vfxCtx.fillStyle = p.color;
+        vfxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        vfxCtx.restore();
+      });
+      requestAnimationFrame(animateVfxLoop);
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION & REAL-TIME 1-SECOND TICK LOOP
+    // =========================================================================
+    window.onload = function () {
+      loadState();
+      auditPenaltiesAndSync();
+      renderAll();
+      animateVfxLoop();
+
+      setInterval(() => {
+        const now = getNow();
+        const todayStr = toDateStr(now);
+        renderTodayHabitsList(todayStr, now);
+
+        if (now.getSeconds() % 5 === 0) {
+          const prevPenalties = appState.penalties.length;
+          auditPenaltiesAndSync();
+          if (appState.penalties.length > prevPenalties) {
+            renderAll();
+          }
+        }
+      }, 1000);
+    };
+  </script>
+</body>
+</html>

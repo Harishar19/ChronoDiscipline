@@ -1,0 +1,26 @@
+# Node dependencies and generated web output
+**/node_modules/
+frontend/dist/
+
+# Backend state contains personal habit and learning data
+backend/data/*.json
+
+# Android and Capacitor generated output
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/capacitor-cordova-android-plugins/build/
+frontend/android/app/src/main/assets/public/
+frontend/android/app/src/main/assets/capacitor.config.json
+frontend/android/local.properties
+
+# Build artifacts
+*.apk
+*.aab
+
+# Local logs and operating-system files
+*.log
+hs_err_pid*.log
+replay_pid*.log
+Thumbs.db
+.DS_Store

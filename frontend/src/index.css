@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --ink: #1D1D1F;
+  --muted: #6E6E73;
+  --accent: #0071E3;
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fixed ambient mesh backdrop — never attached to scrolling containers */
+.ambient-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 65% 50% at 10% 10%, rgba(0, 113, 227, 0.065) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 92% 14%, rgba(16, 185, 129, 0.055) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 90%, rgba(14, 165, 233, 0.05) 0%, transparent 60%),
+    #F5F5F7;
+}
+
+/* Subtle fixed micro-grain texture */
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.022;
+  background-image: radial-gradient(rgba(29, 29, 31, 0.8) 0.5px, transparent 0.5px);
+  background-size: 16px 16px;
+}
+
+/* Fixed / Sticky Frosted Glass Chrome */
+.glass-chrome {
+  background: rgba(245, 245, 247, 0.78);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+.glass-dock {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  box-shadow:
+    0 12px 36px -8px rgba(15, 23, 42, 0.14),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Tabular figures for live clocks, countdowns, and percentages */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Apple spring press */
+.tactile-press {
+  transition:
+    transform 160ms var(--ease-apple),
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 220ms var(--ease-apple);
+}
+.tactile-press:active {
+  transform: scale(0.97);
+}
+
+/* Pulse Beacon for Live 15-Minute Check-In Window */
+@keyframes windowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .active-window-beacon {
+    animation: windowPulse 2.2s infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hide scrollbars cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom subtle scrollbar on desktop */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(29, 29, 31, 0.14);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(29, 29, 31, 0.28);
+}
