@@ -32,7 +32,7 @@ app.get('/api/state', (req, res) => {
 
 // Create habit (Name, Start Time, End Time)
 app.post('/api/habits', (req, res) => {
-  const { name, startTime, endTime } = req.body || {};
+  const { name, startTime, endTime, requiresRevision = false } = req.body || {};
   if (!name?.trim() || !startTime || !endTime) {
     return res.status(400).json({ error: 'Habit name, startTime, and endTime are required.' });
   }
@@ -47,6 +47,7 @@ app.post('/api/habits', (req, res) => {
     name: String(name).trim(),
     startTime,
     endTime,
+    requiresRevision: requiresRevision === true,
     createdDateStr: getHabitStartDateStr(endTime, now),
   };
 
@@ -60,7 +61,7 @@ app.post('/api/habits', (req, res) => {
 // Edit habit (updates habit + habitName references in checkins & revisions)
 app.put('/api/habits/:id', (req, res) => {
   const { id } = req.params;
-  const { name, startTime, endTime } = req.body || {};
+  const { name, startTime, endTime, requiresRevision } = req.body || {};
   if (!name?.trim() || !startTime || !endTime) {
     return res.status(400).json({ error: 'Habit name, startTime, and endTime are required.' });
   }
@@ -92,6 +93,9 @@ app.put('/api/habits/:id', (req, res) => {
   habit.name = trimmed;
   habit.startTime = startTime;
   habit.endTime = endTime;
+  if (requiresRevision !== undefined) {
+    habit.requiresRevision = requiresRevision === true;
+  }
   state.checkins.forEach((c) => {
     if (c.habitId === id) c.habitName = trimmed;
   });
@@ -182,7 +186,7 @@ app.post('/api/checkins', (req, res) => {
 
   state.checkins.unshift(checkin);
 
-  [1, 4, 7].forEach((interval) => {
+  if (habit.requiresRevision === true) [1, 4, 7].forEach((interval) => {
     state.revisions.push({
       id: `rev-${ciId}-${interval}`,
       checkinId: ciId,

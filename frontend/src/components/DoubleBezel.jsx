@@ -1,42 +1,41 @@
 import { motion } from 'framer-motion';
+import { GlassCard } from './Ui';
+import { revealVariants } from './motion';
 
-/**
- * Apple-style Machined Double-Bezel (Doppelrand) Container
- * Outer shell provides subtle recess + hairline ring; inner core holds elevated surface + concentric radius.
- */
 export function DoubleBezel({
   children,
   className = '',
   innerClassName = '',
-  outerTint = 'bg-black/[0.03] ring-1 ring-black/[0.045]',
-  innerBg = 'bg-white/95',
+  outerTint,
+  innerBg,
   hoverLift = false,
   delay = 0,
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.48, delay, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={hoverLift ? { y: -2, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } } : undefined}
-      className={`p-1.5 rounded-[1.75rem] sm:rounded-[2rem] ${outerTint} ${className}`}
+      variants={revealVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.06 }}
+      transition={{ delay }}
+      className={className}
     >
-      <div
-        className={`rounded-[calc(1.75rem-0.375rem)] sm:rounded-[calc(2rem-0.375rem)] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_28px_-12px_rgba(15,23,42,0.08)] ${innerBg} ${innerClassName}`}
+      <GlassCard
+        data-hover={hoverLift ? 'true' : undefined}
+        className="h-full overflow-hidden p-1.5"
       >
-        {children}
-      </div>
+        <div className={`relative z-10 h-full rounded-[18px] ${innerBg || 'bg-white/95'} ${innerClassName}`}>
+          {children}
+        </div>
+      </GlassCard>
     </motion.div>
   );
 }
 
-/**
- * Animated Circular SVG Progress Ring
- */
 export function ProgressRing({
   pct = 0,
   label = '',
-  trackClass = 'text-black/[0.06]',
+  trackClass = 'text-white/15',
   strokeClass = 'text-appleAccent',
   labelClass = 'text-appleAccent',
   sizeClass = 'w-12 h-12 sm:w-16 sm:h-16',
@@ -59,8 +58,9 @@ export function ProgressRing({
           stroke="currentColor"
           fill="none"
           initial={{ strokeDasharray: '0, 100' }}
-          animate={{ strokeDasharray: `${clamped}, 100` }}
-          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          whileInView={{ strokeDasharray: `${clamped}, 100` }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
         />
       </svg>

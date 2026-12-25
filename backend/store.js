@@ -24,7 +24,10 @@ export function readState() {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
     const parsed = JSON.parse(raw);
     const state = {
-      habits: parsed.habits || [],
+      habits: (parsed.habits || []).map((habit) => ({
+        ...habit,
+        requiresRevision: habit.requiresRevision === true,
+      })),
       checkins: parsed.checkins || [],
       revisions: parsed.revisions || [],
       holidays: parsed.holidays || [],

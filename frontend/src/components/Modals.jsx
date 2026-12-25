@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { IconClose, IconPlus } from './Icons';
+import { Sheet } from './Ui';
+import { Sticker } from './Sticker';
 
 export function CheckinModal({ habit, onClose, onSubmit }) {
   const [whatLearned, setWhatLearned] = useState('');
@@ -44,33 +45,20 @@ export function CheckinModal({ habit, onClose, onSubmit }) {
   };
 
   return (
-    <AnimatePresence>
-      {habit && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 30, opacity: 0, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg bg-white rounded-t-[2rem] sm:rounded-[2rem] p-5 sm:p-7 shadow-2xl space-y-5 border border-black/5 max-h-[92dvh] overflow-y-auto"
-          >
-            <div className="w-10 h-1 rounded-full bg-black/15 mx-auto sm:hidden" />
-
+    <Sheet
+      open={Boolean(habit)}
+      onClose={onClose}
+      ariaLabel={`Check in: ${habit?.name || 'habit'}`}
+      className="space-y-5"
+    >
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display font-extrabold text-xl sm:text-2xl text-appleInk">
-                Check In: {habit.name}
+                Check in: <em className="font-medium not-italic text-appleAccent">{habit?.name}</em>
               </h3>
+              <Sticker name="checkin-success" className="h-8 w-10 shrink-0" />
               <button
                 onClick={onClose}
-                className="tactile-press w-9 h-9 rounded-full bg-black/[0.05] hover:bg-black/10 text-appleSub flex items-center justify-center"
+                className="tactile-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-appleSub hover:bg-black/10"
                 aria-label="Close modal"
               >
                 <IconClose />
@@ -102,7 +90,7 @@ export function CheckinModal({ habit, onClose, onSubmit }) {
                   <button
                     type="button"
                     onClick={handleAddRow}
-                    className="tactile-press px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-appleAccent text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                    className="tactile-press inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-sky-50 px-3 text-xs font-bold text-appleAccent hover:bg-sky-100"
                   >
                     <IconPlus className="w-3.5 h-3.5" />
                     <span>Add Details</span>
@@ -127,7 +115,7 @@ export function CheckinModal({ habit, onClose, onSubmit }) {
                         <button
                           type="button"
                           onClick={() => handleRemoveRow(idx)}
-                          className="tactile-press w-8 h-8 rounded-full text-rose-500 hover:bg-rose-50 flex items-center justify-center shrink-0"
+                          className="tactile-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-rose-500 hover:bg-rose-50"
                           title="Remove detail"
                           aria-label="Remove detail row"
                         >
@@ -158,10 +146,7 @@ export function CheckinModal({ habit, onClose, onSubmit }) {
                 </button>
               </div>
             </form>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </Sheet>
   );
 }
 
@@ -169,6 +154,7 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
   const [name, setName] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
+  const [requiresRevision, setRequiresRevision] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -177,10 +163,12 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
         setName(habitToEdit.name);
         setStartTime(habitToEdit.startTime);
         setEndTime(habitToEdit.endTime);
+        setRequiresRevision(habitToEdit.requiresRevision === true);
       } else {
         setName('');
         setStartTime('09:00');
         setEndTime('10:00');
+        setRequiresRevision(false);
       }
       setSubmitting(false);
     }
@@ -196,6 +184,7 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
           name: name.trim(),
           startTime,
           endTime,
+          requiresRevision,
         },
         habitToEdit?.id || null
       );
@@ -206,33 +195,20 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 30, opacity: 0, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-white rounded-t-[2rem] sm:rounded-[2rem] p-5 sm:p-7 shadow-2xl space-y-5 border border-black/5"
-          >
-            <div className="w-10 h-1 rounded-full bg-black/15 mx-auto sm:hidden" />
-
+    <Sheet
+      open={open}
+      onClose={onClose}
+      ariaLabel={habitToEdit ? 'Edit habit' : 'Create habit'}
+      className="space-y-5"
+    >
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-display font-extrabold text-xl text-appleInk">
                 {habitToEdit ? 'Edit Habit' : 'Create Habit'}
               </h3>
+              <Sticker name="habit-form" className="h-8 w-10 shrink-0" />
               <button
                 onClick={onClose}
-                className="tactile-press w-9 h-9 rounded-full bg-black/[0.05] hover:bg-black/10 text-appleSub flex items-center justify-center"
+                className="tactile-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-appleSub hover:bg-black/10"
                 aria-label="Close modal"
               >
                 <IconClose />
@@ -254,7 +230,7 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold uppercase tracking-wider text-appleSub">
                     Start Time
@@ -283,6 +259,23 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
                 </div>
               </div>
 
+              <label className="flex items-start gap-3 rounded-2xl border border-black/[0.08] bg-appleBg p-3.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={requiresRevision}
+                  onChange={(e) => setRequiresRevision(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-appleInk">
+                    Enable spaced revisions
+                  </span>
+                  <span className="block mt-0.5 text-xs leading-relaxed text-appleSub">
+                    Review on Day +1, +4 &amp; +7 after check-in.
+                  </span>
+                </span>
+              </label>
+
               {timeLocked && (
                 <p className="text-xs font-medium text-rose-700">
                   Times are locked because this habit has been marked Not Complete.
@@ -310,9 +303,6 @@ export function HabitModal({ open, habitToEdit, timeLocked = false, onClose, onS
                 </button>
               </div>
             </form>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </Sheet>
   );
 }

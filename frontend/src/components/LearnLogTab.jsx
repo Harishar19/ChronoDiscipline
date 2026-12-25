@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { DoubleBezel } from './DoubleBezel';
-import { IconFilter, IconSearch } from './Icons';
+import { IconFilter, IconPlus, IconSearch } from './Icons';
 import { formatDate, toDateStr } from '../utils/chronoEngine';
+import { CountUp, EmptyState, PillButton, ProgressBar, ScreenHero } from './Ui';
 
-export function LearnLogTab({ state, now }) {
+export function LearnLogTab({ state, now, onOpenCreateHabit }) {
   const [query, setQuery] = useState('');
   const [selectedHabit, setSelectedHabit] = useState('ALL');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -37,77 +38,80 @@ export function LearnLogTab({ state, now }) {
       c.habitName.toLowerCase().includes(q);
     return matchesHabit && matchesText;
   });
+  const hasActiveFilters = Boolean(query.trim()) || selectedHabit !== 'ALL';
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Header Summary */}
-      <DoubleBezel innerClassName="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[11px] font-bold mb-2">
-            Active Recall Log
-          </span>
-          <h2 className="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-appleInk">
-            Knowledge &amp; Learn Vault
-          </h2>
-          <p className="text-xs sm:text-sm text-appleSub mt-1 max-w-[60ch]">
-            Every completed session captures your key concept and numbered details.
-          </p>
-        </div>
+      <ScreenHero
+        eyebrow="Active recall"
+        title="Keep what you learn,"
+        accent="close."
+        description="Today’s concepts and completed sessions."
+        action={
+          <PillButton type="button" onClick={onOpenCreateHabit}>
+            <IconPlus className="h-4 w-4" />
+            New habit
+          </PillButton>
+        }
+        sticker="learn-log"
+        artClassName="overview-hero-art"
+      />
 
-        <div className="grid grid-cols-2 gap-3 shrink-0">
-          <div className="px-4 py-3 rounded-2xl bg-sky-50/80 border border-sky-200/60">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-sky-800">
-              Capture Rate
-            </div>
-            <div className="font-display font-extrabold text-2xl text-appleInk tabular-nums mt-0.5">
-              {capturePct}%
-            </div>
+      <div className="space-y-3">
+        <DoubleBezel innerClassName="p-4 sm:p-5">
+          <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Capture rate</div>
+          <div className="mt-1 font-display text-3xl font-extrabold text-appleInk tabular-nums">
+            <CountUp value={capturePct} suffix="%" />
           </div>
-          <div className="px-4 py-3 rounded-2xl bg-emerald-50/80 border border-emerald-200/60">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-              Topics Logged
-            </div>
-            <div className="font-display font-extrabold text-2xl text-appleInk tabular-nums mt-0.5">
-              {totalCheckins}
-            </div>
+          <p className="mt-1 text-sm text-appleSub">Sessions completed today</p>
+        </DoubleBezel>
+        <DoubleBezel innerClassName="p-4 sm:p-5">
+          <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Topics logged</div>
+          <div className="mt-1 font-display text-3xl font-extrabold text-appleInk tabular-nums">
+            <CountUp value={totalCheckins} />
           </div>
-        </div>
+          <p className="mt-1 text-sm text-appleSub">Saved from today’s check-ins</p>
+        </DoubleBezel>
+      </div>
+
+      <DoubleBezel innerClassName="space-y-4 p-5 sm:p-6">
+        <h2 className="section-title text-2xl">Today, <em>by habit.</em></h2>
+        {state.habits.length === 0 ? (
+          <EmptyState
+            title="No habits to summarize"
+            message="Create a habit to start tracking its completed sessions."
+            actionLabel="Create a habit"
+            onAction={onOpenCreateHabit}
+          />
+        ) : (
+          <div className="space-y-3">
+            {state.habits.map((h, i) => {
+              const hDone = activeCheckins.filter((c) => c.habitId === h.id).length;
+              const hMissed = activeMissedPenalties.filter((p) =>
+                p.key.endsWith(`-${h.id}`)
+              ).length;
+              const hPct =
+                hDone + hMissed > 0 ? Math.round((hDone / (hDone + hMissed)) * 100) : 100;
+
+              return (
+                <DoubleBezel
+                  key={h.id}
+                  hoverLift
+                  delay={i * 0.04}
+                  innerClassName="space-y-2.5 p-4"
+                >
+                  <div className="font-display text-lg font-bold text-appleInk">{h.name}</div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-display text-2xl font-extrabold text-appleAccent tabular-nums">{hPct}%</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-appleSub">Completion</span>
+                  </div>
+                  <ProgressBar value={hPct} className="h-2" />
+                </DoubleBezel>
+              );
+            })}
+          </div>
+        )}
       </DoubleBezel>
-
-      {/* Habit-wise Learning Percentage Breakdown */}
-      {state.habits.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {state.habits.map((h, i) => {
-            const hDone = activeCheckins.filter((c) => c.habitId === h.id).length;
-            const hMissed = activeMissedPenalties.filter((p) =>
-              p.key.endsWith(`-${h.id}`)
-            ).length;
-            const hPct =
-              hDone + hMissed > 0 ? Math.round((hDone / (hDone + hMissed)) * 100) : 100;
-
-            return (
-              <DoubleBezel
-                key={h.id}
-                hoverLift
-                delay={i * 0.04}
-                innerClassName="p-4 flex items-center justify-between gap-3"
-              >
-                <div>
-                  <div className="font-display font-bold text-base text-appleInk">{h.name}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-display font-extrabold text-xl text-appleAccent tabular-nums">
-                    {hPct}%
-                  </div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-appleSub">
-                    Completion
-                  </div>
-                </div>
-              </DoubleBezel>
-            );
-          })}
-        </div>
-      )}
 
       {/* Search & Filter Controls */}
       <div className="flex items-center gap-2 w-full sm:max-w-xl">
@@ -163,11 +167,27 @@ export function LearnLogTab({ state, now }) {
 
       {/* Learn Cards Feed with Serial-Numbered Details */}
       {filtered.length === 0 ? (
-        <DoubleBezel innerClassName="p-10 text-center text-sm text-appleSub">
-          No learning logs recorded yet.
+        <DoubleBezel innerClassName="p-4 sm:p-6">
+          <EmptyState
+            title={hasActiveFilters ? 'No matching concepts' : 'Your learning log is empty'}
+            message={
+              hasActiveFilters
+                ? 'Try another search or clear the selected habit filter.'
+                : 'Complete a habit check-in to save a concept and its session details.'
+            }
+            actionLabel={hasActiveFilters ? 'Clear filters' : 'Create a habit'}
+            onAction={
+              hasActiveFilters
+                ? () => {
+                    setQuery('');
+                    setSelectedHabit('ALL');
+                  }
+                : onOpenCreateHabit
+            }
+          />
         </DoubleBezel>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
           {filtered.map((c, idx) => (
             <motion.div
               key={c.id}

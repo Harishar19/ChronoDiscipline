@@ -11,6 +11,8 @@ import {
   getMissedHabitPenalties,
 } from '../utils/chronoEngine';
 import { DoubleBezel, ProgressRing } from './DoubleBezel';
+import { CountUp, EmptyState, PillButton, ScreenHero, SectionTitle } from './Ui';
+import { Sticker } from './Sticker';
 import {
   IconCheck,
   IconClock,
@@ -82,152 +84,112 @@ export function OverviewTab({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* ==================== HERO KPI BENTO STRIP (2x2 on Mobile, 4-col on Desktop) ==================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Card 1: Yesterday's Score */}
-        <DoubleBezel
-          hoverLift
-          delay={0.02}
-          innerClassName="p-3.5 sm:p-5 h-full flex items-center justify-between gap-2"
-        >
+      <ScreenHero
+        eyebrow="Your daily rhythm"
+        title="Small steps,"
+        accent="real momentum."
+        description="One focused session at a time."
+        action={
+          <PillButton type="button" onClick={onOpenCreateHabit}>
+            <IconPlus className="h-4 w-4" />
+            New habit
+          </PillButton>
+        }
+        sticker="hero"
+        artClassName="overview-hero-art"
+      />
+
+      <section className="deep-band space-y-3 p-4 sm:space-y-4 sm:p-6">
+        <SectionTitle title="Your day," accent="at a glance." />
+        <DoubleBezel hoverLift delay={0.02} innerClassName="flex items-center justify-between gap-4 p-4 sm:p-5">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-appleSub">
-                Yesterday
-              </span>
+            <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Yesterday</div>
+            <div className="font-display text-3xl font-extrabold tracking-tight text-appleInk tabular-nums">
+              <CountUp value={yestStats.pct} suffix="%" />
             </div>
-            <div className="font-display font-extrabold text-2xl sm:text-3xl text-appleInk tabular-nums tracking-tight">
-              {yestStats.pct}%
-            </div>
-            <p className="text-[11px] sm:text-xs text-appleSub mt-1 font-medium leading-snug break-words">
-              {yestStats.isHoliday
-                ? 'Declared Holiday'
-                : `${yestStats.completed} of ${yestStats.total} habits completed`}
+            <p className="mt-1 text-sm font-medium text-appleSub">
+              {yestStats.isHoliday ? 'Declared Holiday' : `${yestStats.completed} / ${yestStats.total} done`}
             </p>
           </div>
           <ProgressRing
             pct={yestStats.pct}
             label="YEST"
-            strokeClass="text-appleInk/75"
-            labelClass="text-appleInk"
+            trackClass="text-white/20"
+            strokeClass="text-white/80"
+            labelClass="text-white"
           />
         </DoubleBezel>
 
-        {/* Card 2: Today's Live Execution */}
-        <DoubleBezel
-          hoverLift
-          delay={0.06}
-          innerClassName="p-3.5 sm:p-5 h-full flex items-center justify-between gap-2"
-        >
+        <DoubleBezel hoverLift delay={0.06} innerClassName="flex items-center justify-between gap-4 p-4 sm:p-5">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-appleSub">
-                Today
-              </span>
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                  delta >= 0
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-rose-50 text-rose-700'
-                }`}
-              >
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-appleSub">Today</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${delta >= 0 ? 'bg-emerald-900/30 text-emerald-700' : 'bg-rose-900/30 text-rose-700'}`}>
                 {delta >= 0 ? `+${delta}%` : `${delta}%`}
               </span>
             </div>
-            <div className="font-display font-extrabold text-2xl sm:text-3xl text-appleInk tabular-nums tracking-tight">
-              {todayStats.pct}%
+            <div className="font-display text-3xl font-extrabold tracking-tight text-appleInk tabular-nums">
+              <CountUp value={todayStats.pct} suffix="%" />
             </div>
-            <p className="text-[11px] sm:text-xs text-appleSub mt-1 font-medium leading-snug break-words">
-              {todayStats.isHoliday
-                ? 'Declared Holiday'
-                : `${todayStats.completed} of ${todayStats.total} completed`}
+            <p className="mt-1 text-sm font-medium text-appleSub">
+              {todayStats.isHoliday ? 'Declared Holiday' : `${todayStats.completed} / ${todayStats.total} done`}
             </p>
           </div>
           <ProgressRing
             pct={todayStats.pct}
             label="LIVE"
-            strokeClass="text-emerald-600"
-            labelClass="text-emerald-700"
+            trackClass="text-white/20"
+            strokeClass="text-emerald-300"
+            labelClass="text-emerald-200"
           />
         </DoubleBezel>
 
-        {/* Card 3: Discipline Streak */}
-        <DoubleBezel
-          hoverLift
-          delay={0.1}
-          outerTint="bg-emerald-900/[0.04] ring-1 ring-emerald-900/[0.06]"
-          innerBg="bg-gradient-to-br from-emerald-50/90 via-white to-white"
-          innerClassName="p-3.5 sm:p-5 h-full flex flex-col justify-between"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-              Discipline Streak
-            </span>
-            <span className="w-7 h-7 rounded-full bg-emerald-100/80 text-emerald-700 flex items-center justify-center">
-              <IconFlame className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="mt-1">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display font-extrabold text-2xl sm:text-3xl text-emerald-800 tabular-nums">
-                {disciplineStreak}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-emerald-700/80">
-                Completed
-              </span>
+        <DoubleBezel hoverLift delay={0.1} innerClassName="p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Discipline streak</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-display text-3xl font-extrabold text-amber-300 tabular-nums">
+                  <CountUp value={disciplineStreak} />
+                </span>
+                <span className="text-sm font-semibold text-appleSub">Completed</span>
+              </div>
+              <p className="mt-1 text-sm text-appleSub">Consistent daily execution</p>
             </div>
-            <p className="text-[11px] text-emerald-800/75 mt-1 font-medium leading-snug break-words">
-              Consistent daily execution
-            </p>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-300/15 text-amber-300">
+              <IconFlame className="h-5 w-5" />
+            </span>
           </div>
+          <Sticker name="streak" className="mt-2 h-10 w-14" />
         </DoubleBezel>
 
-        {/* Card 4: Punishment Streak */}
-        <DoubleBezel
-          hoverLift
-          delay={0.14}
-          outerTint="bg-rose-900/[0.04] ring-1 ring-rose-900/[0.06]"
-          innerBg="bg-gradient-to-br from-rose-50/90 via-white to-white"
-          innerClassName="p-3.5 sm:p-5 h-full flex flex-col justify-between"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800">
-              Punishment Streak
-            </span>
-            <span className="w-7 h-7 rounded-full bg-rose-100/80 text-rose-700 flex items-center justify-center">
-              <IconBolt className="w-4 h-4" />
-            </span>
-          </div>
-          <div className="mt-1">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display font-extrabold text-2xl sm:text-3xl text-rose-700 tabular-nums">
-                {punishmentCount}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-rose-700/80">
-                Penalties
-              </span>
+        <DoubleBezel hoverLift delay={0.14} innerClassName="p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Punishment streak</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-display text-3xl font-extrabold text-[#F26B5B] tabular-nums">
+                  <CountUp value={punishmentCount} />
+                </span>
+                <span className="text-sm font-semibold text-appleSub">Penalties</span>
+              </div>
+              <p className="mt-1 text-sm text-appleSub" title={todayMissedHabitNames.join(', ')}>
+                {todayMissedHabitNames.length > 0 ? todayMissedHabitNames.join(', ') : 'No incomplete habits today'}
+              </p>
             </div>
-            <p
-              className="text-[11px] text-rose-800/75 mt-1 font-medium leading-snug break-words"
-              title={todayMissedHabitNames.join(', ')}
-            >
-              {todayMissedHabitNames.length > 0
-                ? todayMissedHabitNames.join(', ')
-                : 'No incomplete habits today'}
-            </p>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-300/15 text-[#F26B5B]">
+              <IconBolt className="h-5 w-5" />
+            </span>
           </div>
+          <Sticker name="penalties" className="mt-2 h-10 w-14" />
         </DoubleBezel>
-      </div>
+      </section>
 
-      {/* ==================== MAIN 2-COLUMN WORKSPACE ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-        {/* Left 7 Cols: Today's Time-Locked Habits */}
-        <DoubleBezel delay={0.12} className="lg:col-span-7" innerClassName="p-4 sm:p-6 space-y-4">
+      <div className="space-y-5 sm:space-y-6">
+        <DoubleBezel delay={0.12} innerClassName="space-y-4 p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-appleInk">
-                Today’s Time-Locked Habits
-              </h2>
+              <SectionTitle title="Today's time-locked" accent="habits." />
               {todayStats.isHoliday && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[11px] font-bold">
                   <IconSun className="w-3.5 h-3.5" />
@@ -235,24 +197,21 @@ export function OverviewTab({
                 </span>
               )}
             </div>
-            <button
-              onClick={onOpenCreateHabit}
-              className="tactile-press px-3.5 py-2 rounded-full bg-appleAccent hover:bg-appleAccentHover text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-            >
-              <IconPlus className="w-3.5 h-3.5" />
-              <span>Add Habit</span>
-            </button>
+            {enrichedHabits.length > 0 && (
+              <PillButton type="button" variant="outline" onClick={onOpenCreateHabit}>
+                <IconPlus className="h-3.5 w-3.5" />
+                Add habit
+              </PillButton>
+            )}
           </div>
 
           {enrichedHabits.length === 0 ? (
-            <div className="p-8 rounded-2xl border border-dashed border-black/15 bg-appleBg/50 text-center space-y-2.5">
-              <p className="font-display font-bold text-base text-appleInk">
-                No habits added yet
-              </p>
-              <p className="text-xs text-appleSub max-w-xs mx-auto">
-                Click &ldquo;+ Add Habit&rdquo; to schedule your first daily time-boxed session.
-              </p>
-            </div>
+            <EmptyState
+              title="Start with one small habit"
+              message="Choose a daily time window, then check in after your session."
+              actionLabel="Create a habit"
+              onAction={onOpenCreateHabit}
+            />
           ) : (
             <div className="space-y-3">
               {enrichedHabits.map(({ habit: h, status }) => {
@@ -291,6 +250,11 @@ export function OverviewTab({
                         <div className="font-display font-extrabold text-base sm:text-lg text-appleInk break-words">
                           {h.name}
                         </div>
+                        {h.requiresRevision === true && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold">
+                            Revision enabled
+                          </span>
+                        )}
                         <div className="inline-flex items-center gap-1.5 text-xs text-appleSub font-medium tabular-nums">
                           <IconClock className="w-3.5 h-3.5 text-appleSub" />
                           <strong className="text-appleInk">
@@ -303,7 +267,7 @@ export function OverviewTab({
                         {canCheckIn && (
                           <button
                             onClick={() => onOpenCheckin(h)}
-                            className="tactile-press flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-[0_8px_20px_-6px_rgba(5,150,105,0.5)] flex items-center justify-center gap-2"
+                            className="pill-button pill-button--primary min-h-11 flex-1 text-xs sm:flex-initial sm:text-sm"
                           >
                             <span>Complete</span>
                             {status.remainingFormatted && (
@@ -342,7 +306,7 @@ export function OverviewTab({
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => onOpenEditHabit(h, isNotComplete || hasMissedBefore)}
-                            className="tactile-press w-9 h-9 rounded-full bg-white/90 ring-1 ring-black/[0.06] hover:bg-black/[0.06] text-appleSub hover:text-appleInk flex items-center justify-center"
+                            className="tactile-press flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-appleSub ring-1 ring-black/[0.06] hover:bg-black/[0.06] hover:text-appleInk"
                             title="Edit Habit"
                             aria-label={`Edit ${h.name}`}
                           >
@@ -350,7 +314,7 @@ export function OverviewTab({
                           </button>
                           <button
                             onClick={() => onDeleteHabit(h.id)}
-                            className="tactile-press w-9 h-9 rounded-full bg-white/90 ring-1 ring-black/[0.06] hover:bg-rose-100 text-appleSub hover:text-rose-600 flex items-center justify-center"
+                            className="tactile-press flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-appleSub ring-1 ring-black/[0.06] hover:bg-rose-100 hover:text-rose-600"
                             title="Delete Habit"
                             aria-label={`Delete ${h.name}`}
                           >
@@ -367,13 +331,15 @@ export function OverviewTab({
           )}
         </DoubleBezel>
 
-        {/* Right 5 Cols: Consistency Calendar Heatmap & Day Inspector */}
-        <DoubleBezel delay={0.16} className="lg:col-span-5" innerClassName="p-4 sm:p-6 space-y-4">
+        <DoubleBezel delay={0.16} innerClassName="space-y-4 p-4 sm:p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-appleInk">
-                Consistency Calendar
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-lg font-extrabold tracking-tight text-appleInk sm:text-xl">
+                  Consistency <em className="font-medium text-[#B07808]">Calendar</em>
+                </h2>
+                <Sticker name="calendar" className="h-8 w-8" />
+              </div>
               <p className="text-xs font-semibold text-appleSub mt-0.5">
                 {baseMonth.toLocaleDateString([], { month: 'long', year: 'numeric' })}
               </p>
@@ -381,7 +347,7 @@ export function OverviewTab({
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => onChangeCalMonth(-1)}
-                className="tactile-press w-9 h-9 rounded-full bg-appleBg hover:bg-black/10 text-appleInk flex items-center justify-center"
+                className="tactile-press flex h-11 w-11 items-center justify-center rounded-full bg-appleBg text-appleInk hover:bg-black/10"
                 title="Previous Month"
                 aria-label="Previous Month"
               >
@@ -389,7 +355,7 @@ export function OverviewTab({
               </button>
               <button
                 onClick={() => onChangeCalMonth(1)}
-                className="tactile-press w-9 h-9 rounded-full bg-appleBg hover:bg-black/10 text-appleInk flex items-center justify-center"
+                className="tactile-press flex h-11 w-11 items-center justify-center rounded-full bg-appleBg text-appleInk hover:bg-black/10"
                 title="Next Month"
                 aria-label="Next Month"
               >
@@ -439,16 +405,16 @@ export function OverviewTab({
               }
 
               const ringClass = isSelected
-                ? 'ring-2 ring-offset-2 ring-appleInk scale-[1.04]'
+                ? 'ring-2 ring-offset-2 ring-amber-400 ring-offset-white scale-[1.04]'
                 : isToday
-                ? 'ring-2 ring-appleAccent'
+                ? 'ring-2 ring-amber-400'
                 : '';
 
               return (
                 <button
                   key={dStr}
                   onClick={() => onSelectCalDate(dStr)}
-                  className={`tactile-press aspect-square sm:h-11 sm:aspect-auto rounded-xl flex flex-col items-center justify-center p-1 tabular-nums ${bgClass} ${ringClass}`}
+                  className={`tactile-press aspect-square min-h-11 min-w-0 sm:aspect-auto rounded-xl flex flex-col items-center justify-center p-1 tabular-nums ${bgClass} ${ringClass}`}
                 >
                   <span className="text-[11px] sm:text-xs font-extrabold leading-none">{day}</span>
                   <span className="text-[8.5px] sm:text-[9px] font-bold opacity-90 mt-0.5 leading-none">
@@ -460,7 +426,7 @@ export function OverviewTab({
           </div>
 
           {/* Selected Date Inspector Drawer */}
-          <div className="p-4 rounded-2xl bg-appleInk text-white space-y-2.5">
+          <div className="calendar-inspector space-y-2.5 rounded-2xl bg-appleInk p-4 text-white">
             <div className="flex items-center justify-between gap-2">
               <span className="font-display font-bold text-sm tabular-nums">
                 {formatDate(selectedCalDate)} {selectedCalDate === todayStr ? '(Today)' : ''}
@@ -479,9 +445,13 @@ export function OverviewTab({
             ) : selectedCalDate > todayStr ? (
               <div className="text-xs text-white/70">Scheduled date.</div>
             ) : selectedHabits.length === 0 ? (
-              <div className="text-xs text-white/70 font-medium">
-                No habits scheduled on this date.
-              </div>
+              <EmptyState
+                title="Nothing scheduled here"
+                message="Add a habit to see its schedule and check-in status on your calendar."
+                actionLabel="Add a habit"
+                onAction={onOpenCreateHabit}
+                className="py-2"
+              />
             ) : (
               <div className="space-y-1.5">
                 {selectedHabits.map((habit) => {

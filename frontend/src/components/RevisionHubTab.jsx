@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { formatDate, toDateStr } from '../utils/chronoEngine';
 import { DoubleBezel } from './DoubleBezel';
-import { IconCheck, IconFilter, IconSearch } from './Icons';
+import { IconCheck, IconFilter, IconPlus, IconSearch } from './Icons';
+import { CountUp, EmptyState, PillButton, ProgressBar, ScreenHero } from './Ui';
 
 function RevisionCard({ rev, todayStr, onCompleteRevision }) {
   const isCompleted = rev.status === 'completed';
@@ -76,7 +77,7 @@ function RevisionCard({ rev, todayStr, onCompleteRevision }) {
       {isCompleted ? (
         <button
           disabled
-          className="w-full min-h-[42px] py-2.5 rounded-full bg-emerald-100/80 text-emerald-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-default"
+          className="w-full min-h-[44px] py-2.5 rounded-full bg-emerald-100/80 text-emerald-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-default"
         >
           <IconCheck className="w-3.5 h-3.5" />
           <span>Completed</span>
@@ -84,14 +85,14 @@ function RevisionCard({ rev, todayStr, onCompleteRevision }) {
       ) : isIncomplete ? (
         <button
           disabled
-          className="w-full min-h-[42px] py-2.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold cursor-not-allowed"
+          className="w-full min-h-[44px] py-2.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold cursor-not-allowed"
         >
           Incomplete
         </button>
       ) : isDueToday ? (
         <button
           onClick={() => onCompleteRevision(rev.id)}
-          className="tactile-press w-full min-h-[42px] py-2.5 rounded-full bg-appleInk hover:bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+          className="tactile-press w-full min-h-[44px] py-2.5 rounded-full bg-appleInk text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-emerald-600"
         >
           <IconCheck className="w-3.5 h-3.5" />
           <span>Complete</span>
@@ -99,7 +100,7 @@ function RevisionCard({ rev, todayStr, onCompleteRevision }) {
       ) : (
         <button
           disabled
-          className="w-full min-h-[42px] py-2.5 rounded-full bg-appleBg text-appleSub text-xs font-bold cursor-not-allowed tabular-nums"
+          className="w-full min-h-[44px] py-2.5 rounded-full bg-appleBg text-appleSub text-xs font-bold cursor-not-allowed tabular-nums"
         >
           Scheduled ({formatDate(rev.dueDateStr)})
         </button>
@@ -108,7 +109,7 @@ function RevisionCard({ rev, todayStr, onCompleteRevision }) {
   );
 }
 
-export function RevisionHubTab({ state, now, onCompleteRevision }) {
+export function RevisionHubTab({ state, now, onCompleteRevision, onOpenCreateHabit }) {
   const [filter, setFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -145,13 +146,29 @@ export function RevisionHubTab({ state, now, onCompleteRevision }) {
     { id: 'INCOMPLETE', label: 'Incomplete' },
   ];
 
+  const clearSearch = () => setSearch('');
+  const emptyState = (title, message, actionLabel, onAction) => (
+    <DoubleBezel innerClassName="p-4 sm:p-6">
+      <EmptyState
+        title={title}
+        message={message}
+        actionLabel={actionLabel}
+        onAction={onAction}
+        sticker="empty-state"
+      />
+    </DoubleBezel>
+  );
+
   // Helper: Group habit-wise in habit order, and within each habit sort +7, +4, +1
   const renderHabitWiseSections = (items) => {
     if (items.length === 0) {
-      return (
-        <DoubleBezel innerClassName="p-10 text-center text-sm text-appleSub">
-          No revision topics in this section.
-        </DoubleBezel>
+      return emptyState(
+        q ? 'No matching revisions' : 'Nothing due in this section',
+        q
+          ? 'Try another search to find a scheduled topic.'
+          : 'See all revisions or create a habit with spaced revisions enabled.',
+        q ? 'Clear search' : 'Show all revisions',
+        q ? clearSearch : () => setFilter('ALL')
       );
     }
 
@@ -177,7 +194,7 @@ export function RevisionHubTab({ state, now, onCompleteRevision }) {
                   {hRevs.length}
                 </span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="space-y-3">
                 {hRevs.map((rev) => (
                   <RevisionCard
                     key={rev.id}
@@ -203,11 +220,16 @@ export function RevisionHubTab({ state, now, onCompleteRevision }) {
 
     content =
       list.length === 0 ? (
-        <DoubleBezel innerClassName="p-10 text-center text-sm text-appleSub">
-          No revisions found.
-        </DoubleBezel>
+        emptyState(
+          q ? 'No matching revisions' : 'No revisions yet',
+          q
+            ? 'Try another search or clear the current query.'
+            : 'Create a habit with spaced revisions enabled, then check in to schedule reviews.',
+          q ? 'Clear search' : 'Create a revision habit',
+          q ? clearSearch : onOpenCreateHabit
+        )
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {list.map((rev) => (
             <RevisionCard
               key={rev.id}
@@ -239,11 +261,14 @@ export function RevisionHubTab({ state, now, onCompleteRevision }) {
 
     content =
       list.length === 0 ? (
-        <DoubleBezel innerClassName="p-10 text-center text-sm text-appleSub">
-          No completed revisions yet.
-        </DoubleBezel>
+        emptyState(
+          q ? 'No matching revisions' : 'No completed revisions yet',
+          q ? 'Clear your search to see completed topics.' : 'Completed reviews will be listed here.',
+          q ? 'Clear search' : 'View all revisions',
+          q ? clearSearch : () => setFilter('ALL')
+        )
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {list.map((rev) => (
             <RevisionCard
               key={rev.id}
@@ -261,11 +286,14 @@ export function RevisionHubTab({ state, now, onCompleteRevision }) {
 
     content =
       list.length === 0 ? (
-        <DoubleBezel innerClassName="p-10 text-center text-sm text-appleSub">
-          No incomplete revisions.
-        </DoubleBezel>
+        emptyState(
+          q ? 'No matching revisions' : 'No incomplete revisions',
+          q ? 'Clear your search to see overdue topics.' : 'There are no overdue revisions in your current list.',
+          q ? 'Clear search' : 'Show due today',
+          q ? clearSearch : () => setFilter('DUE_TODAY')
+        )
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-3">
           {list.map((rev) => (
             <RevisionCard
               key={rev.id}
@@ -280,39 +308,37 @@ export function RevisionHubTab({ state, now, onCompleteRevision }) {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Revision Hub Hero Banner */}
-      <DoubleBezel innerClassName="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div>
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold mb-2">
-            1 · 4 · 7 Cycle
-          </span>
-          <h2 className="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-appleInk">
-            Revision Hub
-          </h2>
-          <p className="text-xs sm:text-sm text-appleSub mt-1 max-w-[60ch]">
-            Review topics scheduled for today on Day +1, Day +4, and Day +7. Only today’s scheduled revisions can be verified complete.
-          </p>
-        </div>
+      <ScreenHero
+        eyebrow="The 1 · 4 · 7 cycle"
+        title="Review with intention,"
+        accent="then keep going."
+        description="Today’s due topics and completed reviews."
+        action={
+          <PillButton type="button" onClick={onOpenCreateHabit}>
+            <IconPlus className="h-4 w-4" />
+            New habit
+          </PillButton>
+        }
+        sticker="revision"
+        artClassName="overview-hero-art"
+      />
 
-        <div className="grid grid-cols-2 gap-3 shrink-0">
-          <div className="px-5 py-3.5 rounded-2xl bg-emerald-600 text-white shadow-[0_10px_24px_-8px_rgba(5,150,105,0.45)]">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-100">
-              Today’s Revision %
-            </div>
-            <div className="font-display font-extrabold text-2xl sm:text-3xl tabular-nums mt-0.5">
-              {todayRevPct}%
-            </div>
+      <div className="space-y-3">
+        <DoubleBezel innerClassName="p-4 sm:p-5">
+          <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Today’s revision rate</div>
+          <div className="mt-1 font-display text-3xl font-extrabold text-appleInk tabular-nums">
+            <CountUp value={todayRevPct} suffix="%" />
           </div>
-          <div className="px-5 py-3.5 rounded-2xl bg-appleBg">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-appleSub">
-              Today Done
-            </div>
-            <div className="font-display font-extrabold text-2xl sm:text-3xl text-appleInk tabular-nums mt-0.5">
-              {todaysCompleted} / {todaysRevisions.length}
-            </div>
+          <ProgressBar value={todayRevPct} className="mt-3 h-2.5" />
+        </DoubleBezel>
+        <DoubleBezel innerClassName="p-4 sm:p-5">
+          <div className="text-xs font-semibold uppercase tracking-wider text-appleSub">Today completed</div>
+          <div className="mt-1 font-display text-3xl font-extrabold text-appleInk tabular-nums">
+            <CountUp value={todaysCompleted} /> / {todaysRevisions.length}
           </div>
-        </div>
-      </DoubleBezel>
+          <p className="mt-1 text-sm text-appleSub">Scheduled revisions due today</p>
+        </DoubleBezel>
+      </div>
 
       {/* Search and Filter Controls */}
       <div className="flex items-center gap-2 w-full lg:max-w-xl">

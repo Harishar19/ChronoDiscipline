@@ -1,14 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { toDateStr, addDaysToDateStr, formatDate } from '../utils/chronoEngine';
 import { DoubleBezel } from './DoubleBezel';
-import { IconSun } from './Icons';
+import { IconPlus, IconSun } from './Icons';
+import { EmptyState, PillButton, ProgressBar, ScreenHero, SectionTitle } from './Ui';
 
 export function HolidaysTab({ state, now, onDeclareHoliday }) {
   const todayStr = toDateStr(now);
   const [dateStr, setDateStr] = useState(() => addDaysToDateStr(todayStr, 2));
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const dateInputRef = useRef(null);
 
   useEffect(() => {
     if (!dateStr) setDateStr(addDaysToDateStr(todayStr, 2));
@@ -17,6 +19,10 @@ export function HolidaysTab({ state, now, onDeclareHoliday }) {
   const monthPrefix = todayStr.slice(0, 7);
   const usedThisMonth = state.holidays.filter((h) => h.dateStr.startsWith(monthPrefix)).length;
   const pct = Math.min(100, (usedThisMonth / 4) * 100);
+  const focusDateInput = () => {
+    dateInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    dateInputRef.current?.focus({ preventScroll: true });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,84 +39,96 @@ export function HolidaysTab({ state, now, onDeclareHoliday }) {
   const sorted = [...state.holidays].sort((a, b) => b.dateStr.localeCompare(a.dateStr));
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-      {/* Left 5 Cols: Declare Holiday Form */}
-      <DoubleBezel className="lg:col-span-5" innerClassName="p-5 sm:p-6 space-y-5">
-        <div>
-          <h2 className="font-display font-extrabold text-xl tracking-tight text-appleInk">
-            Declare Planned Holiday
-          </h2>
+    <div className="space-y-5 sm:space-y-6">
+      <ScreenHero
+        eyebrow="Time to reset"
+        title="Make room to rest,"
+        accent="with intention."
+        description="Plan time off and track your monthly quota."
+        action={
+          <PillButton type="button" onClick={focusDateInput}>
+            <IconPlus className="h-4 w-4" />
+            Plan a holiday
+          </PillButton>
+        }
+        sticker="holidays"
+        artClassName="overview-hero-art"
+      />
+
+      <DoubleBezel innerClassName="space-y-3 p-4 sm:p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="section-title text-2xl">Monthly <em>quota.</em></h2>
+          <span className={`text-sm font-bold tabular-nums ${usedThisMonth > 4 ? 'text-rose-700' : 'text-appleInk'}`}>
+            {usedThisMonth} / 4 used
+          </span>
         </div>
-
-        {/* Monthly Allowance Meter */}
-        <div className="p-4 rounded-2xl bg-sky-50/75 border border-sky-200/70 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-sky-900">Monthly Holiday Quota</span>
-            <span className="text-sky-700 tabular-nums">{usedThisMonth} / 4 Used</span>
-          </div>
-          <div className="w-full h-2 bg-sky-200/70 rounded-full overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-full rounded-full ${
-                usedThisMonth > 4 ? 'bg-rose-500' : 'bg-appleAccent'
-              }`}
-            />
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-appleSub">
-              Event / Holiday Date
-            </label>
-            <input
-              type="date"
-              required
-              lang="en-GB"
-              value={dateStr}
-              onChange={(e) => setDateStr(e.target.value)}
-              className="w-full h-11 px-4 rounded-2xl bg-appleBg border border-black/[0.08] text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-appleAccent"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-appleSub">
-              Reason (Function / Event)
-            </label>
-            <input
-              type="text"
-              required
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Enter event or reason..."
-              className="w-full h-11 px-4 rounded-2xl bg-appleBg border border-black/[0.08] text-sm text-appleInk placeholder:text-appleSub/70 focus:outline-none focus:ring-2 focus:ring-appleAccent"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="tactile-press w-full min-h-[46px] py-3 rounded-full bg-appleAccent hover:bg-appleAccentHover disabled:opacity-60 text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(0,113,227,0.45)]"
-          >
-            {submitting ? 'Scheduling...' : 'Schedule Holiday'}
-          </button>
-        </form>
+        <ProgressBar
+          value={pct}
+          fillClassName={usedThisMonth > 4 ? 'progress-fill--coral' : ''}
+          className="h-3"
+        />
+        {usedThisMonth > 4 && (
+          <p className="text-sm font-semibold text-rose-700">
+            Over quota: additional holidays are marked and penalized by the existing rule.
+          </p>
+        )}
       </DoubleBezel>
 
-      {/* Right 7 Cols: Declared Holidays Log */}
-      <DoubleBezel delay={0.08} className="lg:col-span-7" innerClassName="p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-appleInk">
-            Declared Holidays
-          </h3>
-        </div>
+      <div className="mx-auto w-full max-w-[720px]">
+        <DoubleBezel innerClassName="space-y-5 p-5 sm:p-6">
+          <SectionTitle title="Plan your" accent="next break." />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-appleSub">
+                Event / Holiday Date
+              </label>
+              <input
+                ref={dateInputRef}
+                type="date"
+                required
+                lang="en-GB"
+                value={dateStr}
+                onChange={(e) => setDateStr(e.target.value)}
+                className="w-full h-11 px-4 rounded-2xl bg-appleBg border border-black/[0.08] text-sm font-semibold text-appleInk focus:outline-none focus:ring-2 focus:ring-appleAccent"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-appleSub">
+                Event name
+              </label>
+              <input
+                type="text"
+                required
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Enter event name..."
+                className="w-full h-11 px-4 rounded-2xl bg-appleBg border border-black/[0.08] text-sm text-appleInk placeholder:text-appleSub/70 focus:outline-none focus:ring-2 focus:ring-appleAccent"
+              />
+            </div>
+
+            <PillButton
+              type="submit"
+              disabled={submitting}
+              className="w-full min-h-[46px] py-3 disabled:opacity-60 text-sm"
+            >
+              {submitting ? 'Scheduling...' : 'Schedule Holiday'}
+            </PillButton>
+          </form>
+        </DoubleBezel>
+      </div>
+
+      <DoubleBezel delay={0.08} innerClassName="space-y-4 p-5 sm:p-6">
+        <SectionTitle title="Days set aside," accent="for you." />
 
         {sorted.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-appleBg text-sm text-appleSub">
-            No holidays scheduled.
-          </div>
+          <EmptyState
+            title="Nothing planned yet"
+            message="Scheduled days off will appear here."
+            actionLabel="Plan a holiday"
+            onAction={focusDateInput}
+            sticker="holidays"
+          />
         ) : (
           <div className="space-y-3">
             {sorted.map((h, i) => (

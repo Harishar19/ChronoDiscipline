@@ -1,5 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'framer-motion';
 import {
   getNow,
   toDateStr,
@@ -29,9 +36,28 @@ import { VfxCanvas, triggerConfettiBurst } from './components/VfxCanvas';
 
 const TAB_ORDER = ['overview', 'learn', 'revision', 'progress', 'holidays'];
 
+function AmbientGlowLayer() {
+  const { scrollY } = useScroll();
+  const reduceMotion = useReducedMotion();
+  const peachY = useTransform(scrollY, [0, 1200], [0, -70], { clamp: false });
+  const blushY = useTransform(scrollY, [0, 1200], [0, 56], { clamp: false });
+
+  return (
+    <div className="app-ambient" aria-hidden="true">
+      <motion.span
+        className="ambient-orb ambient-orb--peach"
+        style={reduceMotion ? undefined : { y: peachY }}
+      />
+      <motion.span
+        className="ambient-orb ambient-orb--blush"
+        style={reduceMotion ? undefined : { y: blushY }}
+      />
+    </div>
+  );
+}
+
 export default function App() {
   const [appState, setAppState] = useState(null);
-  const [backendConnected, setBackendConnected] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [pageDirection, setPageDirection] = useState(1);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -98,12 +124,11 @@ export default function App() {
   // Load state from Express backend (with localStorage fallback)
   useEffect(() => {
     let mounted = true;
-    fetchInitialState().then(({ state, backendConnected: ok }) => {
+    fetchInitialState().then(({ state }) => {
       if (!mounted) return;
       const currentDate = toDateStr(getNow());
       lastTodayStrRef.current = currentDate;
       setAppState({ ...state, selectedCalDate: currentDate, calMonthOffset: 0 });
-      setBackendConnected(ok);
       setNow(getNow());
     });
     return () => {
@@ -132,8 +157,7 @@ export default function App() {
       setNow(currentNow);
 
       if (currentNow.getSeconds() % 5 === 0) {
-        syncAudit(appState).then(({ changed, state, backendConnected: ok }) => {
-          setBackendConnected(ok);
+        syncAudit(appState).then(({ changed, state }) => {
           if (changed) {
             setAppState((prev) => {
               if (!prev) return state;
@@ -193,22 +217,20 @@ export default function App() {
   const handleSaveHabit = async (payload, editId) => {
     try {
       if (editId) {
-        const { state, backendConnected: ok } = await updateHabit(editId, payload, appState);
+        const { state } = await updateHabit(editId, payload, appState);
         setAppState((prev) => ({
           ...state,
           selectedCalDate: prev?.selectedCalDate || state.selectedCalDate,
           calMonthOffset: prev?.calMonthOffset ?? state.calMonthOffset,
         }));
-        setBackendConnected(ok);
         showToast(`Updated "${payload.name}"`, 'success');
       } else {
-        const { state, backendConnected: ok } = await createHabit(payload, appState);
+        const { state } = await createHabit(payload, appState);
         setAppState((prev) => ({
           ...state,
           selectedCalDate: prev?.selectedCalDate || state.selectedCalDate,
           calMonthOffset: prev?.calMonthOffset ?? state.calMonthOffset,
         }));
-        setBackendConnected(ok);
         showToast(`Added "${payload.name}"`, 'success');
       }
       return true;
@@ -220,25 +242,23 @@ export default function App() {
 
   const handleDeleteHabit = async (habitId) => {
     const habit = appState.habits.find((h) => h.id === habitId);
-    const { state, backendConnected: ok } = await deleteHabitById(habitId, appState);
+    const { state } = await deleteHabitById(habitId, appState);
     setAppState((prev) => ({
       ...state,
       selectedCalDate: prev?.selectedCalDate || state.selectedCalDate,
       calMonthOffset: prev?.calMonthOffset ?? state.calMonthOffset,
     }));
-    setBackendConnected(ok);
     if (habit) showToast(`Deleted "${habit.name}"`, 'info');
   };
 
   const handleSubmitCheckin = async (payload) => {
     try {
-      const { state, backendConnected: ok } = await submitCheckin(payload, appState);
+      const { state } = await submitCheckin(payload, appState);
       setAppState((prev) => ({
         ...state,
         selectedCalDate: prev?.selectedCalDate || state.selectedCalDate,
         calMonthOffset: prev?.calMonthOffset ?? state.calMonthOffset,
       }));
-      setBackendConnected(ok);
       setCheckinHabit(null);
       triggerConfettiBurst();
       showToast(`Saved "${payload.whatLearned}"`, 'success');
@@ -252,13 +272,12 @@ export default function App() {
   const handleCompleteRevision = async (revId) => {
     try {
       const rev = appState.revisions.find((r) => r.id === revId);
-      const { state, backendConnected: ok } = await completeRevision(revId, appState);
+      const { state } = await completeRevision(revId, appState);
       setAppState((prev) => ({
         ...state,
         selectedCalDate: prev?.selectedCalDate || state.selectedCalDate,
         calMonthOffset: prev?.calMonthOffset ?? state.calMonthOffset,
       }));
-      setBackendConnected(ok);
       triggerConfettiBurst();
       if (rev) {
         showToast(`Completed Day +${rev.intervalDays} revision: "${rev.topic}"`, 'success');
@@ -270,13 +289,12 @@ export default function App() {
 
   const handleDeclareHoliday = async (payload) => {
     try {
-      const { state, holiday, backendConnected: ok } = await declareHoliday(payload, appState);
+      const { state, holiday } = await declareHoliday(payload, appState);
       setAppState((prev) => ({
         ...state,
         selectedCalDate: prev?.selectedCalDate || state.selectedCalDate,
         calMonthOffset: prev?.calMonthOffset ?? state.calMonthOffset,
       }));
-      setBackendConnected(ok);
       if (holiday.exceededCap) {
         showToast('Holiday scheduled (+1 Penalty added for exceeding 4/month).', 'error');
       } else {
@@ -293,8 +311,6 @@ export default function App() {
   if (!appState) {
     return (
       <div className="min-h-[100dvh] flex items-center justify-center p-6">
-        <div className="ambient-canvas" />
-        <div className="grain-overlay" />
         <div className="w-full max-w-md space-y-3 animate-pulse">
           <div className="h-8 w-48 rounded-full bg-black/[0.06] mx-auto" />
           <div className="h-32 rounded-[2rem] bg-black/[0.05]" />
@@ -318,9 +334,9 @@ export default function App() {
   const punishmentStreak = getMissedHabitPenalties(appState).length;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-[100dvh] flex flex-col">
-      <div className="ambient-canvas" />
-      <div className="grain-overlay" />
+      <AmbientGlowLayer />
       <VfxCanvas />
 
       {/* Toast Notification Stack */}
@@ -333,7 +349,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className={`pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold ${
+              className={`pointer-events-auto px-4 py-3 rounded-2xl border text-xs font-semibold ${
                 t.type === 'error'
                   ? 'bg-rose-950 text-white border-rose-400/40'
                   : t.type === 'success'
@@ -363,16 +379,15 @@ export default function App() {
         holidayMonthCount={holidayMonthCount}
         disciplineStreak={disciplineStreak}
         punishmentStreak={punishmentStreak}
-        backendConnected={backendConnected}
         onOpenCreateHabit={() =>
           setHabitModalState({ open: true, habit: null, timeLocked: false })
         }
       />
-      <div className="h-16 lg:h-[74px] shrink-0" aria-hidden="true" />
+      <div className="h-[calc(5.25rem+env(safe-area-inset-top))] shrink-0" aria-hidden="true" />
 
       {/* Main Content Area */}
       <main
-        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+        className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-4 sm:px-8 sm:py-6"
         style={{ touchAction: 'pan-y' }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -418,17 +433,36 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'learn' && <LearnLogTab state={appState} now={now} />}
+            {activeTab === 'learn' && (
+              <LearnLogTab
+                state={appState}
+                now={now}
+                onOpenCreateHabit={() =>
+                  setHabitModalState({ open: true, habit: null, timeLocked: false })
+                }
+              />
+            )}
 
             {activeTab === 'revision' && (
               <RevisionHubTab
                 state={appState}
                 now={now}
                 onCompleteRevision={handleCompleteRevision}
+                onOpenCreateHabit={() =>
+                  setHabitModalState({ open: true, habit: null, timeLocked: false })
+                }
               />
             )}
 
-            {activeTab === 'progress' && <ProgressTab state={appState} now={now} />}
+            {activeTab === 'progress' && (
+              <ProgressTab
+                state={appState}
+                now={now}
+                onOpenCreateHabit={() =>
+                  setHabitModalState({ open: true, habit: null, timeLocked: false })
+                }
+              />
+            )}
 
             {activeTab === 'holidays' && (
               <HolidaysTab
@@ -469,5 +503,6 @@ export default function App() {
         onSave={handleSaveHabit}
       />
     </div>
+    </MotionConfig>
   );
 }

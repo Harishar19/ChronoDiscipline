@@ -8,6 +8,8 @@ import {
   formatDate,
 } from '../utils/chronoEngine';
 import { DoubleBezel } from './DoubleBezel';
+import { EmptyState, PillButton, ProgressBar, ScreenHero, SectionTitle } from './Ui';
+import { IconPlus } from './Icons';
 
 function DeltaBadge({ delta }) {
   const positive = delta >= 0;
@@ -22,7 +24,7 @@ function DeltaBadge({ delta }) {
   );
 }
 
-function HabitLearningSection({ title, checkins, habits, tone, emptyMessage }) {
+function HabitLearningSection({ title, checkins, habits, tone, emptyMessage, onOpenCreateHabit }) {
   const [expandedHabitId, setExpandedHabitId] = useState(null);
   const groups = habits
     .map((habit) => ({
@@ -52,13 +54,18 @@ function HabitLearningSection({ title, checkins, habits, tone, emptyMessage }) {
   return (
     <DoubleBezel innerClassName="p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-display font-bold text-lg text-appleInk">{title}</h3>
+        <h3 className="section-title text-2xl">{title}</h3>
         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${colors.badge}`}>
           {checkins.length}
         </span>
       </div>
       {groups.length === 0 ? (
-        <p className="text-xs text-appleSub">{emptyMessage}</p>
+        <EmptyState
+          title="No topics logged yet"
+          message={emptyMessage}
+          actionLabel="Create a habit"
+          onAction={onOpenCreateHabit}
+        />
       ) : (
         <div className="space-y-2">
           {groups.map(({ habit, entries }, index) => {
@@ -155,7 +162,7 @@ function HabitLearningSection({ title, checkins, habits, tone, emptyMessage }) {
   );
 }
 
-export function ProgressTab({ state, now }) {
+export function ProgressTab({ state, now, onOpenCreateHabit }) {
   const todayStr = toDateStr(now);
   const yestStr = addDaysToDateStr(todayStr, -1);
   const activeHabitIds = new Set(state.habits.map((habit) => habit.id));
@@ -204,11 +211,10 @@ export function ProgressTab({ state, now }) {
       currentVal: todayPct,
       priorVal: yestPct,
       delta: dayDelta,
-      barColor: 'bg-appleAccent',
       verdict:
         dayDelta >= 0
-          ? `Improved by +${dayDelta}% compared to yesterday.`
-          : `Trailing yesterday by ${Math.abs(dayDelta)}%.`,
+          ? `Up ${dayDelta}% from yesterday.`
+          : `Down ${Math.abs(dayDelta)}% from yesterday.`,
     },
     {
       title: 'This Week vs. Last Week',
@@ -217,11 +223,10 @@ export function ProgressTab({ state, now }) {
       currentVal: thisWeekPct,
       priorVal: lastWeekPct,
       delta: weekDelta,
-      barColor: 'bg-appleInk',
       verdict:
         weekDelta >= 0
-          ? `Weekly consistency improved by +${weekDelta}% over last week.`
-          : `Weekly average dipped ${Math.abs(weekDelta)}% compared to last week.`,
+          ? `Up ${weekDelta}% from the prior 7 days.`
+          : `Down ${Math.abs(weekDelta)}% from the prior 7 days.`,
     },
     {
       title: 'This Month vs. Last Month',
@@ -230,11 +235,10 @@ export function ProgressTab({ state, now }) {
       currentVal: thisMonthPct,
       priorVal: lastMonthPct,
       delta: monthDelta,
-      barColor: 'bg-emerald-600',
       verdict:
         monthDelta >= 0
-          ? `Monthly trajectory improved by +${monthDelta}%.`
-          : `Monthly average is ${Math.abs(monthDelta)}% below last month.`,
+          ? `Up ${monthDelta}% from last month.`
+          : `Down ${Math.abs(monthDelta)}% from last month.`,
     },
   ];
 
@@ -249,80 +253,77 @@ export function ProgressTab({ state, now }) {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <DoubleBezel innerClassName="p-5 sm:p-6 space-y-5">
-        <div>
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold mb-2">
-            Live Deltas
-          </span>
-          <h2 className="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-appleInk">
-            Performance Trajectory &amp; Comparisons
-          </h2>
-          <p className="text-xs sm:text-sm text-appleSub mt-1">
-            Compare your discipline momentum across Yesterday, This Week, and This Month.
-          </p>
-        </div>
+      <ScreenHero
+        eyebrow="Live deltas"
+        title="See the story,"
+        accent="in your progress."
+        description="A clear view of recent consistency."
+        action={
+          <PillButton type="button" onClick={onOpenCreateHabit}>
+            <IconPlus className="h-4 w-4" />
+            New habit
+          </PillButton>
+        }
+        sticker="progress-hero"
+        artClassName="progress-hero-art"
+      />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section className="space-y-4">
+        <SectionTitle title="Compare your rhythm," accent="day by day." />
+        <div className="space-y-3">
           {comparisons.map((comp, i) => (
             <motion.div
               key={comp.title}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-              className="p-4 sm:p-5 rounded-2xl bg-appleBg/75 border border-black/[0.05] space-y-3"
+              className="w-full"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-appleSub">{comp.title}</span>
-                <DeltaBadge delta={comp.delta} />
-              </div>
-
-              <div className="flex items-end justify-between gap-4 pt-1">
-                <div>
-                  <div className="text-[11px] text-appleSub font-medium">{comp.currentLabel}</div>
-                  <div className="font-display font-extrabold text-3xl text-appleInk tabular-nums">
-                    {comp.currentVal}%
+              <DoubleBezel innerClassName="space-y-4 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold text-appleInk">{comp.title}</h3>
+                  <DeltaBadge delta={comp.delta} />
+                </div>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-semibold text-appleSub">{comp.currentLabel}</span>
+                      <span className="font-display text-2xl font-extrabold text-appleInk tabular-nums">{comp.currentVal}%</span>
+                    </div>
+                    <ProgressBar value={comp.currentVal} className="h-2.5" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-semibold text-appleSub">{comp.priorLabel}</span>
+                      <span className="font-display text-xl font-bold text-appleSub tabular-nums">{comp.priorVal}%</span>
+                    </div>
+                    <ProgressBar
+                      value={comp.priorVal}
+                      fillClassName="progress-fill--secondary"
+                      className="h-2"
+                    />
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-[11px] text-appleSub font-medium">{comp.priorLabel}</div>
-                  <div className="font-display font-bold text-xl text-appleSub tabular-nums">
-                    {comp.priorVal}%
-                  </div>
-                </div>
-              </div>
-
-              <div className="w-full h-2 bg-black/[0.06] rounded-full overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${comp.currentVal}%` }}
-                  transition={{ duration: 0.8, delay: 0.1 + i * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                  className={`h-full rounded-full ${comp.barColor}`}
-                />
-              </div>
-
-              <p className="text-xs font-medium text-appleSub leading-snug">{comp.verdict}</p>
+                <p className="text-sm font-medium leading-relaxed text-appleSub">{comp.verdict}</p>
+              </DoubleBezel>
             </motion.div>
           ))}
         </div>
-      </DoubleBezel>
+      </section>
 
       {/* Habit-by-Habit Improvement Breakdown */}
-      <DoubleBezel delay={0.08} innerClassName="p-5 sm:p-6 space-y-4">
-        <div>
-          <h3 className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-appleInk">
-            Habit-by-Habit Improvement Breakdown
-          </h3>
-          <p className="text-xs sm:text-sm text-appleSub mt-1">
-            Compares each habit’s recent 7-day execution rate against its prior baseline to flag Improving vs. Not Improving habits.
-          </p>
-        </div>
+      <DoubleBezel delay={0.08} innerClassName="space-y-4 p-5 sm:p-6">
+        <SectionTitle title="Habit progress," accent="in context." />
 
         {state.habits.length === 0 ? (
-          <div className="text-xs text-appleSub py-4">
-            Add habits to track improvement trends.
-          </div>
+          <EmptyState
+            title="No habits to compare"
+            message="Add a habit to see its recent and prior 7-day execution."
+            actionLabel="Create a habit"
+            onAction={onOpenCreateHabit}
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-3">
             {state.habits.map((h, i) => {
               let recentHits = 0;
               let priorHits = 0;
@@ -353,7 +354,7 @@ export function ProgressTab({ state, now }) {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.38, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                  className="p-4 sm:p-5 rounded-2xl bg-appleBg/70 border border-black/[0.05] space-y-3"
+                  className="glass-card glass-card--static space-y-3 rounded-2xl p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -365,7 +366,7 @@ export function ProgressTab({ state, now }) {
                       </span>
                     </div>
                     <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums ${
+                      className={`rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
                         improving
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-rose-100 text-rose-700'
@@ -380,16 +381,7 @@ export function ProgressTab({ state, now }) {
                     <span className="text-appleSub">Prior 7d: {priorPct}%</span>
                   </div>
 
-                  <div className="w-full h-2 bg-black/[0.06] rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${recentPct}%` }}
-                      transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-                      className={`h-full rounded-full ${
-                        improving ? 'bg-emerald-500' : 'bg-rose-500'
-                      }`}
-                    />
-                  </div>
+                  <ProgressBar value={recentPct} />
                 </motion.div>
               );
             })}
@@ -398,13 +390,14 @@ export function ProgressTab({ state, now }) {
       </DoubleBezel>
 
       {/* Weekly & Monthly Learning by Habit */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="space-y-5">
         <HabitLearningSection
           title="Topics Learned This Week"
           checkins={weekCheckins}
           habits={state.habits}
           tone="sky"
           emptyMessage="No topics learned this week yet."
+          onOpenCreateHabit={onOpenCreateHabit}
         />
         <HabitLearningSection
           title="Topics Learned This Month"
@@ -412,6 +405,7 @@ export function ProgressTab({ state, now }) {
           habits={state.habits}
           tone="emerald"
           emptyMessage="No topics learned this month yet."
+          onOpenCreateHabit={onOpenCreateHabit}
         />
       </div>
     </div>

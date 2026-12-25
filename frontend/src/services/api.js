@@ -32,7 +32,10 @@ function loadLocal() {
     }
     const parsed = JSON.parse(raw);
     const state = {
-      habits: parsed.habits || [],
+      habits: (parsed.habits || []).map((habit) => ({
+        ...habit,
+        requiresRevision: habit.requiresRevision === true,
+      })),
       checkins: parsed.checkins || [],
       revisions: parsed.revisions || [],
       holidays: parsed.holidays || [],
@@ -99,6 +102,7 @@ export async function createHabit(payload, currentState) {
       name: payload.name.trim(),
       startTime: payload.startTime,
       endTime: payload.endTime,
+      requiresRevision: payload.requiresRevision === true,
       createdDateStr: getHabitStartDateStr(payload.endTime, now),
     });
     next.habits.sort((a, b) => timeToMins(a.startTime) - timeToMins(b.startTime));
@@ -137,6 +141,7 @@ export async function updateHabit(habitId, payload, currentState) {
     habit.name = trimmed;
     habit.startTime = payload.startTime;
     habit.endTime = payload.endTime;
+    habit.requiresRevision = payload.requiresRevision === true;
     next.checkins.forEach((c) => {
       if (c.habitId === habitId) c.habitName = trimmed;
     });
@@ -216,7 +221,7 @@ export async function submitCheckin(payload, currentState) {
       detailsList: cleanedDetails,
       whatLearned: payload.whatLearned.trim(),
     });
-    [1, 4, 7].forEach((interval) => {
+    if (habit.requiresRevision === true) [1, 4, 7].forEach((interval) => {
       next.revisions.push({
         id: `rev-${ciId}-${interval}`,
         checkinId: ciId,

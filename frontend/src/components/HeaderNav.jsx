@@ -1,7 +1,12 @@
-import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 import {
-  IconClock,
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+} from 'framer-motion';
+import {
   IconCalendar,
   IconBook,
   IconRepeat,
@@ -10,7 +15,18 @@ import {
   IconPlus,
   IconFlame,
   IconBolt,
+  IconClock,
 } from './Icons';
+import { PillButton } from './Ui';
+import { springTransition } from './motion';
+
+const navItems = [
+  { id: 'overview', label: 'Overview', icon: IconCalendar },
+  { id: 'learn', label: 'Learn Log', icon: IconBook },
+  { id: 'revision', label: 'Revision', icon: IconRepeat },
+  { id: 'progress', label: 'Progress', icon: IconChart },
+  { id: 'holidays', label: 'Holidays', icon: IconSun },
+];
 
 export function HeaderNav({
   activeTab,
@@ -23,129 +39,122 @@ export function HeaderNav({
   holidayMonthCount,
   disciplineStreak,
   punishmentStreak,
-  backendConnected,
   onOpenCreateHabit,
 }) {
+  const menuRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const onCloseMenuRef = useRef(onCloseMenu);
+  const [compact, setCompact] = useState(false);
+  const { scrollY, scrollYProgress } = useScroll();
+  const scrollProgress = useSpring(scrollYProgress, springTransition);
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const shouldCompact = latest > 28;
+    setCompact((current) => current === shouldCompact ? current : shouldCompact);
+  });
+
   useEffect(() => {
-    if (menuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    onCloseMenuRef.current = onCloseMenu;
+  }, [onCloseMenu]);
+
+  const badges = {
+    learn: learnCount,
+    revision: dueTodayRevCount,
+    holidays: `${holidayMonthCount}/4`,
+  };
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const frame = requestAnimationFrame(() => {
+      menuRef.current?.querySelector('button')?.focus();
+    });
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onCloseMenuRef.current();
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusable = menuRef.current?.querySelectorAll(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
     };
   }, [menuOpen]);
 
-  const navItems = [
-    {
-      id: 'overview',
-      label: 'Dashboard',
-      subtitle: 'Today’s time-locked execution & calendar',
-      icon: IconCalendar,
-    },
-    {
-      id: 'learn',
-      label: 'Learn Log',
-      subtitle: 'Active recall concepts & numbered notes',
-      icon: IconBook,
-      badge: learnCount,
-      badgeTone: 'bg-sky-100 text-sky-800',
-    },
-    {
-      id: 'revision',
-      label: 'Revision Hub',
-      subtitle: '1 · 4 · 7 spaced-repetition schedule',
-      icon: IconRepeat,
-      badge: dueTodayRevCount,
-      badgeTone: 'bg-amber-100 text-amber-800',
-    },
-    {
-      id: 'progress',
-      label: 'Progress',
-      subtitle: 'Day, week, month deltas & topics',
-      icon: IconChart,
-    },
-    {
-      id: 'holidays',
-      label: 'Holidays',
-      subtitle: '24h advance leave & 4/month quota',
-      icon: IconSun,
-      badge: `${holidayMonthCount}/4`,
-      badgeTone: 'bg-sky-100 text-sky-800',
-    },
-  ];
-
-  const handleSelectTab = (tabId) => {
+  const selectTab = (tabId) => {
     onTabChange(tabId);
     onCloseMenu();
   };
 
+  const createHabitVariant = activeTab === 'overview' ? 'primary' : 'outline';
+
   return (
     <>
-      {/* ==================== FIXED NON-SCROLLING APPLE NAVBAR ==================== */}
-      <header className="fixed inset-x-0 top-0 z-40 glass-chrome border-b border-black/[0.06]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[74px] flex items-center justify-between gap-3">
-          {/* Brand Logo + Title */}
+      <header className={`site-nav ${compact ? 'site-nav--compact' : ''}`}>
+        <div className="site-nav__inner relative flex items-center">
+          <div className="site-nav__content mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-3 sm:px-5">
           <button
             type="button"
-            onClick={() => handleSelectTab('overview')}
-            className="flex items-center gap-3 text-left group focus:outline-none"
+            onClick={() => selectTab('overview')}
+            className="flex min-h-11 shrink-0 items-center gap-2.5 text-left"
+            aria-label="ChronoDiscipline overview"
           >
-            <div className="w-10 h-10 rounded-2xl bg-appleInk text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_-5px_rgba(29,29,31,0.38)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105">
-              <IconClock className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-appleInk">
-                  ChronoDiscipline
-                </span>
-                <span
-                  className={`hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    backendConnected
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-black/[0.05] text-appleSub'
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      backendConnected ? 'bg-emerald-500' : 'bg-appleSub/60'
-                    }`}
-                  />
-                  {backendConnected ? 'Synced' : 'Local'}
-                </span>
-              </div>
-            </div>
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1C1538] text-white sm:h-9 sm:w-9">
+              <IconClock className="h-4 w-4 sm:h-5 sm:w-5" />
+            </span>
+            <span className="font-navigation text-xs font-bold tracking-tight text-appleInk sm:text-base">
+              Chrono<span className="text-[#B07808]">Discipline</span>
+            </span>
           </button>
 
-          {/* Desktop Centered Fluid Island Navigation (Zero horizontal scrolling) */}
           <nav
-            className="hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-black/[0.045] ring-1 ring-black/[0.04]"
-            aria-label="Primary Navigation"
+            className="hidden items-center gap-0.5 nav:flex"
+            aria-label="Primary navigation"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleSelectTab(item.id)}
-                  className={`relative px-3.5 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-                    isActive ? 'text-appleInk' : 'text-appleSub hover:text-appleInk'
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`nav-link flex items-center gap-1.5 ${
+                    isActive ? 'nav-link--active' : ''
                   }`}
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="desktop-nav-pill"
-                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)]"
+                      layoutId="desktop-nav-active"
+                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                      className="nav-active-pill"
                     />
                   )}
-                  <span className="relative z-10">{item.label}</span>
-                  {item.badge !== undefined && (
-                    <span
-                      className={`relative z-10 px-1.5 py-0.2 rounded-full text-[11px] font-bold tabular-nums ${item.badgeTone}`}
-                    >
-                      {item.badge}
+                  <span>{item.label}</span>
+                  {badges[item.id] !== undefined && (
+                    <span className="rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[10px] tabular-nums text-appleSub">
+                      {badges[item.id]}
                     </span>
                   )}
                 </button>
@@ -153,165 +162,104 @@ export function HeaderNav({
             })}
           </nav>
 
-          {/* Desktop Right Streak Pills + New Habit CTA */}
-          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-            <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50/90 ring-1 ring-emerald-200/80 text-xs font-bold text-emerald-800 tabular-nums"
-              title="Discipline Streak"
-            >
-              <IconFlame className="w-3.5 h-3.5 text-emerald-600" />
-              <span>{disciplineStreak}</span>
-            </div>
-            <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50/90 ring-1 ring-rose-200/80 text-xs font-bold text-rose-700 tabular-nums"
-              title="Punishment Streak"
-            >
-              <IconBolt className="w-3.5 h-3.5 text-rose-600" />
-              <span>{punishmentStreak}</span>
-            </div>
-            <button
+          <div className="hidden shrink-0 nav:flex">
+            <PillButton
+              type="button"
+              variant={createHabitVariant}
               onClick={onOpenCreateHabit}
-              className="group tactile-press h-10 pl-4 pr-1.5 rounded-full bg-appleInk hover:bg-black text-white text-sm font-semibold shadow-sm flex items-center gap-2"
+              className="min-h-10 px-4 text-xs"
             >
-              <span>New Habit</span>
-              <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center transition-transform duration-200 group-hover:scale-105 group-hover:rotate-90">
-                <IconPlus className="w-3.5 h-3.5" />
+              <IconPlus className="h-3.5 w-3.5" />
+              New habit
+            </PillButton>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 nav:hidden">
+            <PillButton
+              type="button"
+              variant={createHabitVariant}
+              onClick={onOpenCreateHabit}
+              className="min-h-11 px-2.5 text-[11px] sm:px-3.5 sm:text-xs"
+            >
+              <IconPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              New habit
+            </PillButton>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={onToggleMenu}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-primary-navigation"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white/70 text-appleInk"
+            >
+              <span className="relative flex h-3.5 w-4 flex-col justify-center gap-[5px]">
+                <span className={`h-0.5 w-4 rounded-full bg-current transition-transform ${menuOpen ? 'translate-y-[3.5px] rotate-45' : ''}`} />
+                <span className={`h-0.5 w-4 rounded-full bg-current transition-transform ${menuOpen ? '-translate-y-[3.5px] -rotate-45' : ''}`} />
               </span>
             </button>
           </div>
 
-          {/* Mobile & Tablet Controls: Quick +Habit + Morphing Hamburger Button */}
-          <div className="flex lg:hidden items-center gap-2 shrink-0">
-            <button
-              onClick={onOpenCreateHabit}
-              className="tactile-press h-10 px-3.5 rounded-full bg-appleInk text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-            >
-              <IconPlus className="w-3.5 h-3.5" />
-              <span>Habit</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleMenu}
-              aria-expanded={menuOpen}
-              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="tactile-press relative w-10 h-10 rounded-full bg-white/90 ring-1 ring-black/[0.08] shadow-sm flex items-center justify-center text-appleInk"
-            >
-              <div className="w-4 h-3 relative flex flex-col justify-between">
-                <span
-                  className={`block h-[1.75px] w-4 rounded-full bg-appleInk transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] origin-center ${
-                    menuOpen ? 'translate-y-[5px] rotate-45' : ''
-                  }`}
-                />
-                <span
-                  className={`block h-[1.75px] w-4 rounded-full bg-appleInk transition-all duration-200 ${
-                    menuOpen ? 'opacity-0 scale-x-0' : 'opacity-100'
-                  }`}
-                />
-                <span
-                  className={`block h-[1.75px] w-4 rounded-full bg-appleInk transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] origin-center ${
-                    menuOpen ? '-translate-y-[5px] -rotate-45' : ''
-                  }`}
-                />
-              </div>
-            </button>
+          </div>
+          <div className="nav-progress" aria-hidden="true">
+            <motion.div className="nav-progress__fill" style={{ scaleX: scrollProgress }} />
           </div>
         </div>
       </header>
 
-      {/* ==================== FULL-SCREEN GLASS HAMBURGER OVERLAY (< lg) ==================== */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            ref={menuRef}
+            id="mobile-primary-navigation"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="mobile-menu-panel nav:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
-            className="lg:hidden fixed inset-0 top-16 z-30 bg-white/90 backdrop-blur-3xl overflow-y-auto"
+            transition={{ duration: 0.2 }}
           >
-            <div className="max-w-lg mx-auto px-5 py-6 space-y-6">
-              {/* Streak Summary Strip inside Drawer */}
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
-                className="grid grid-cols-2 gap-3"
-              >
-                <div className="p-3.5 rounded-2xl bg-emerald-50/90 ring-1 ring-emerald-200/70 flex items-center justify-between">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                      Discipline
-                    </div>
-                    <div className="font-display font-extrabold text-xl text-emerald-800 tabular-nums">
-                      {disciplineStreak}
-                    </div>
-                  </div>
-                  <IconFlame className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div className="p-3.5 rounded-2xl bg-rose-50/90 ring-1 ring-rose-200/70 flex items-center justify-between">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-rose-800">
-                      Penalties
-                    </div>
-                    <div className="font-display font-extrabold text-xl text-rose-700 tabular-nums">
-                      {punishmentStreak}
-                    </div>
-                  </div>
-                  <IconBolt className="w-5 h-5 text-rose-600" />
-                </div>
-              </motion.div>
+            <div className="mx-auto flex min-h-full max-w-xl flex-col">
+              <div className="mb-8 flex min-h-11 items-center justify-between">
+                <span className="font-navigation text-sm font-bold text-appleInk">
+                  Chrono<span className="text-[#B07808]">Discipline</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onCloseMenu}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white/70 text-appleInk"
+                  aria-label="Close navigation menu"
+                >
+                  <span aria-hidden="true" className="text-2xl leading-none">×</span>
+                </button>
+              </div>
 
-              {/* Staggered Mask Reveal Navigation Links */}
-              <nav className="space-y-2" aria-label="Mobile Navigation Menu">
-                {navItems.map((item, idx) => {
+              <nav className="space-y-0" aria-label="Mobile navigation">
+                {navItems.map((item, index) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
                   return (
                     <motion.button
                       key={item.id}
+                      type="button"
+                      onClick={() => selectTab(item.id)}
+                      aria-current={isActive ? 'page' : undefined}
                       initial={{ opacity: 0, y: 18 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      transition={{
-                        duration: 0.38,
-                        delay: 0.06 + idx * 0.045,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      onClick={() => handleSelectTab(item.id)}
-                      className={`tactile-press w-full p-4 rounded-2xl flex items-center justify-between gap-3 text-left transition-colors ${
-                        isActive
-                          ? 'bg-appleInk text-white shadow-md'
-                          : 'bg-appleBg/80 hover:bg-black/[0.06] text-appleInk'
+                      transition={{ delay: index * 0.055, duration: 0.3 }}
+                      className={`mobile-menu-link w-full ${
+                        isActive ? 'text-appleInk' : ''
                       }`}
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            isActive ? 'bg-white/15 text-white' : 'bg-white text-appleInk shadow-sm'
-                          }`}
-                        >
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-display font-bold text-base leading-tight">
-                            {item.label}
-                          </div>
-                          <div
-                            className={`text-xs mt-0.5 truncate ${
-                              isActive ? 'text-white/70' : 'text-appleSub'
-                            }`}
-                          >
-                            {item.subtitle}
-                          </div>
-                        </div>
-                      </div>
-                      {item.badge !== undefined && (
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums shrink-0 ${
-                            isActive ? 'bg-white/20 text-white' : item.badgeTone
-                          }`}
-                        >
-                          {item.badge}
+                      <span className="flex items-center gap-4">
+                        <Icon className={`h-5 w-5 ${isActive ? 'text-[#B07808]' : 'text-appleSub'}`} />
+                        <span>{item.label}</span>
+                      </span>
+                      {badges[item.id] !== undefined && (
+                        <span className="font-navigation text-sm font-medium tabular-nums text-appleSub">
+                          {badges[item.id]}
                         </span>
                       )}
                     </motion.button>
@@ -319,23 +267,20 @@ export function HeaderNav({
                 })}
               </nav>
 
-              {/* Drawer CTA */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <button
-                  onClick={() => {
-                    onCloseMenu();
-                    onOpenCreateHabit();
-                  }}
-                  className="tactile-press w-full min-h-[50px] py-3.5 rounded-full bg-appleAccent hover:bg-appleAccentHover text-white font-display font-bold text-sm flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(0,113,227,0.5)]"
-                >
-                  <IconPlus className="w-4 h-4" />
-                  <span>Create New Habit</span>
-                </button>
-              </motion.div>
+              <div className="mt-auto space-y-3 pt-10">
+                <div className="glass-card flex min-h-14 items-center justify-between rounded-2xl px-4">
+                  <span className="text-sm text-appleSub">Discipline streak</span>
+                  <span className="flex items-center gap-1.5 font-semibold tabular-nums text-emerald-800">
+                    <IconFlame className="h-4 w-4" /> {disciplineStreak}
+                  </span>
+                </div>
+                <div className="glass-card flex min-h-14 items-center justify-between rounded-2xl px-4">
+                  <span className="text-sm text-appleSub">Punishment streak</span>
+                  <span className="flex items-center gap-1.5 font-semibold tabular-nums text-rose-700">
+                    <IconBolt className="h-4 w-4" /> {punishmentStreak}
+                  </span>
+                </div>
+              </div>
             </div>
           </motion.div>
         )}

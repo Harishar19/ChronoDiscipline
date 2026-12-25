@@ -1,84 +1,86 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
-/**
- * Celebratory Canvas Particle Burst Overlay
- * Triggered via custom window event 'chrono:confetti'
- */
+const COLORS = ['#F5B731', '#6366F1', '#9B5DE5', '#F26B5B', '#10B981'];
+
 export function VfxCanvas() {
-  const canvasRef = useRef(null);
+  const [bursts, setBursts] = useState([]);
+  const nextId = useRef(0);
+  const timers = useRef(new Set());
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    let particles = [];
-    let rafId = null;
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener('resize', resize);
-
     const spawnBurst = () => {
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) return;
-
-      const palette = ['#0071E3', '#10B981', '#F59E0B', '#0EA5E9', '#1D1D1F'];
-      const cx = window.innerWidth * 0.5;
-      const cy = window.innerHeight * 0.42;
-      for (let i = 0; i < 65; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 9;
-        particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 3,
-          size: 5 + Math.random() * 5,
-          color: palette[i % palette.length],
-          alpha: 1,
-          rotation: Math.random() * 360,
-          vRot: (Math.random() - 0.5) * 12,
-        });
-      }
-    };
-
-    const tick = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (particles.length > 0) {
-        particles = particles.filter((p) => p.alpha > 0.02);
-        particles.forEach((p) => {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.28;
-          p.alpha *= 0.965;
-          p.rotation += p.vRot;
-
-          ctx.save();
-          ctx.globalAlpha = p.alpha;
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rotation * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-          ctx.restore();
-        });
-      }
-      rafId = requestAnimationFrame(tick);
+      if (reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const id = nextId.current++;
+      setBursts((current) => [...current.slice(-1), id]);
+      const timer = window.setTimeout(() => {
+        setBursts((current) => current.filter((burstId) => burstId !== id));
+        timers.current.delete(timer);
+      }, 1200);
+      timers.current.add(timer);
     };
 
     window.addEventListener('chrono:confetti', spawnBurst);
-    rafId = requestAnimationFrame(tick);
-
     return () => {
-      window.removeEventListener('resize', resize);
       window.removeEventListener('chrono:confetti', spawnBurst);
-      if (rafId) cancelAnimationFrame(rafId);
+      timers.current.forEach((timer) => window.clearTimeout(timer));
+      timers.current.clear();
     };
-  }, []);
+  }, [reduceMotion]);
 
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-50" />;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[70]" aria-hidden="true">
+      {bursts.map((id) => (
+        <motion.svg
+          key={id}
+          className="h-full w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 1.15, ease: 'easeOut' }}
+        >
+          {Array.from({ length: 28 }, (_, index) => {
+            const angle = (Math.PI * 2 * index) / 28;
+            const distance = 20 + (index % 4) * 4;
+            const x = 50 + Math.cos(angle) * distance;
+            const y = 42 + Math.sin(angle) * distance;
+            const color = COLORS[index % COLORS.length];
+            const delay = (index % 7) * 0.012;
+
+            if (index % 3 === 0) {
+              return (
+                <motion.path
+                  key={index}
+                  d="M0 -2.8 L0.8 -0.8 L2.8 0 L0.8 0.8 L0 2.8 L-0.8 0.8 L-2.8 0 L-0.8 -0.8 Z"
+                  fill={color}
+                  initial={{ x: 50, y: 42, scale: 0, rotate: 0 }}
+                  animate={{ x, y, scale: 1, rotate: 120 + index * 8 }}
+                  transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
+                />
+              );
+            }
+
+            return (
+              <motion.rect
+                key={index}
+                x={48}
+                y={41}
+                width={index % 2 === 0 ? 2 : 1.4}
+                height={index % 2 === 0 ? 3.2 : 2}
+                rx="0.6"
+                fill={color}
+                initial={{ x: 48, y: 41, scale: 0, rotate: 0 }}
+                animate={{ x, y, scale: 1, rotate: 90 + index * 11 }}
+                transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
+              />
+            );
+          })}
+        </motion.svg>
+      ))}
+    </div>
+  );
 }
 
 export function triggerConfettiBurst() {
